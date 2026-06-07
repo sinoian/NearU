@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<title>NearU 友邻</title>
+<style>
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --color-primary: #007AFF;
+  --color-danger: #FF3B30;
+  --color-success: #34C759;
+  --color-warning: #FF9500;
+  --color-bg: #F2F2F7;
+  --color-card: #FFFFFF;
+  --color-text-primary: #000000;
+  --color-text-secondary: #8E8E93;
+  --color-text-tertiary: #C7C7CC;
+  --color-separator: #E5E5EA;
+  --color-navbar-bg: rgba(255,255,255,0.92);
+  --color-tabbar-bg: rgba(255,255,255,0.92);
+  --color-skeleton: #E5E5EA;
+  --color-overlay: rgba(0,0,0,0.4);
+  --color-highlight: rgba(0,122,255,0.08);
+  --font-xl: 24px; --font-lg: 20px; --font-md: 18px; --font-base: 16px; --font-sm: 14px; --font-xs: 12px;
+  --radius-xs: 4px; --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px; --radius-round: 50%;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08); --shadow-md: 0 4px 12px rgba(0,0,0,0.1); --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
+  --nav-h: 44px; --tabbar-h: 56px; --bottom-safe: calc(var(--tabbar-h) + var(--safe-bottom));
+  --ease-out: cubic-bezier(0.25,0.46,0.45,0.94);
+  --ease-in: cubic-bezier(0.55,0.06,0.68,0.19);
+  --ease-in-out: cubic-bezier(0.42,0.0,0.58,1.0);
+  --ease-spring: cubic-bezier(0.34,1.56,0.64,1);
+  --dur-fast: 150ms; --dur-normal: 300ms; --dur-slow: 500ms;
+}
+body.elderly {
+  --color-primary: #004C99; --color-danger: #D63031; --color-success: #1B7F3B; --color-warning: #CC7700;
+  --color-text-primary: #1A1A1A; --color-text-secondary: #555555;
+  --font-xl: 36px; --font-lg: 30px; --font-md: 28px; --font-base: 24px; --font-sm: 20px; --font-xs: 18px;
+  --nav-h: 56px; --tabbar-h: 64px;
+  --dur-fast: 225ms; --dur-normal: 450ms; --dur-slow: 750ms;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;overflow:hidden;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#000;}
+#app{width:100%;height:100%;max-width:480px;margin:0 auto;background:var(--color-bg);position:relative;overflow:hidden;display:flex;flex-direction:column;}
+#status-bar{height:var(--safe-top);background:var(--color-navbar-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);flex-shrink:0;}
+#nav-bar{height:var(--nav-h);background:var(--color-navbar-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;align-items:center;padding:0 16px;border-bottom:0.5px solid var(--color-separator);flex-shrink:0;z-index:100;}
+#nav-bar .nav-back{width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--color-primary);cursor:pointer;border-radius:var(--radius-sm);flex-shrink:0;transition:background var(--dur-fast);}
+#nav-bar .nav-back:active{background:var(--color-highlight);}
+#nav-bar .nav-back svg{width:20px;height:20px;fill:var(--color-primary);}
+#nav-bar .nav-title{flex:1;text-align:center;font-size:var(--font-md);font-weight:600;color:var(--color-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#nav-bar .nav-action{font-size:var(--font-base);color:var(--color-primary);cursor:pointer;padding:4px 8px;border-radius:var(--radius-sm);transition:background var(--dur-fast);flex-shrink:0;}
+#nav-bar .nav-action:active{background:var(--color-highlight);}
+#content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;}
+#tabbar{height:var(--bottom-safe);background:var(--color-tabbar-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;align-items:flex-start;border-top:0.5px solid var(--color-separator);flex-shrink:0;z-index:100;padding-bottom:var(--safe-bottom);}
+.tab-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;height:var(--tabbar-h);cursor:pointer;transition:color var(--dur-fast);color:var(--color-text-secondary);gap:4px;}
+.tab-item.active{color:var(--color-primary);}
+.tab-item svg{width:24px;height:24px;fill:currentColor;}
+.tab-item span{font-size:10px;line-height:1;}
+.page{display:none;padding:16px;padding-bottom:calc(16px + var(--bottom-safe));min-height:100%;}
+.page.active{display:block;animation:pageIn var(--dur-normal) var(--ease-out);}
+.page.slide-in-right{display:block;animation:slideInRight var(--dur-normal) var(--ease-out);}
+@keyframes pageIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+@keyframes slideInRight{from{transform:translateX(100%);}to{transform:translateX(0);}}
+
+.fab{position:fixed;z-index:200;border-radius:var(--radius-round);box-shadow:var(--shadow-lg);display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;transition:transform var(--dur-fast),background var(--dur-fast);}
+.fab:active{transform:scale(0.95);}
+.fab-publish{bottom:calc(var(--bottom-safe) + 20px);right:20px;width:56px;height:56px;background:var(--color-primary);color:#fff;font-size:28px;}
+.fab-sos{bottom:calc(var(--bottom-safe) + 20px);right:88px;width:56px;height:56px;background:var(--color-danger);color:#fff;font-size:13px;font-weight:700;animation:sosPulse 2s ease-in-out infinite;}
+@keyframes sosPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,59,48,0.6);}50%{transform:scale(1.08);box-shadow:0 0 24px 8px rgba(255,59,48,0.3);}}
+.card{background:var(--color-card);border-radius:var(--radius-md);padding:16px;margin-bottom:12px;box-shadow:var(--shadow-sm);cursor:pointer;transition:transform var(--dur-fast),box-shadow var(--dur-fast);}
+.card:active{transform:scale(0.98);box-shadow:var(--shadow-md);}
+.card-title{font-size:var(--font-md);font-weight:600;color:var(--color-text-primary);margin-bottom:6px;line-height:1.4;}
+.card-desc{font-size:var(--font-sm);color:var(--color-text-secondary);margin-bottom:10px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.card-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:var(--radius-xs);font-size:11px;font-weight:600;line-height:1.4;}
+.tag-primary{background:rgba(0,122,255,0.1);color:var(--color-primary);}
+.tag-danger{background:rgba(255,59,48,0.1);color:var(--color-danger);}
+.tag-success{background:rgba(52,199,89,0.1);color:var(--color-success);}
+.tag-warning{background:rgba(255,149,0,0.1);color:var(--color-warning);}
+.tag-gray{background:rgba(142,142,147,0.1);color:var(--color-text-secondary);}
+.card-avatar{width:24px;height:24px;border-radius:var(--radius-round);background:var(--color-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;}
+.card-user{display:flex;align-items:center;gap:6px;font-size:var(--font-sm);color:var(--color-text-secondary);}
+.card-time{font-size:var(--font-xs);color:var(--color-text-tertiary);}
+
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center;}
+.empty-state svg{width:80px;height:80px;fill:var(--color-text-tertiary);margin-bottom:16px;}
+.empty-title{font-size:var(--font-md);font-weight:600;color:var(--color-text-secondary);margin-bottom:8px;}
+.empty-desc{font-size:var(--font-sm);color:var(--color-text-tertiary);max-width:240px;line-height:1.5;}
+
+.loading-skeleton{background:var(--color-skeleton);border-radius:var(--radius-sm);animation:shimmer 1.5s infinite;}
+@keyframes shimmer{0%{opacity:1;}50%{opacity:0.5;}100%{opacity:1;}}
+
+.toast{position:fixed;top:calc(var(--safe-top) + var(--nav-h) + 12px);left:50%;transform:translateX(-50%);z-index:1000;background:rgba(0,0,0,0.85);color:#fff;padding:10px 20px;border-radius:var(--radius-xl);font-size:var(--font-sm);text-align:center;pointer-events:none;animation:toastIn var(--dur-normal) var(--ease-spring);}
+.toast.error{background:var(--color-danger);}
+.toast.success{background:var(--color-success);}
+.toast.warning{background:var(--color-warning);}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-12px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}
+
+.modal-overlay{position:fixed;inset:0;z-index:500;background:var(--color-overlay);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn var(--dur-normal) var(--ease-out);}
+.modal-overlay.center{align-items:center;}
+.modal-overlay.center .modal-panel{width:calc(100% - 48px);max-width:360px;}
+.modal-panel{background:var(--color-card);border-radius:var(--radius-lg) var(--radius-lg) 0 0;width:100%;max-width:480px;padding:20px 16px calc(20px + var(--safe-bottom));animation:modalIn var(--dur-normal) var(--ease-spring);}
+.modal-overlay.center .modal-panel{border-radius:var(--radius-lg);padding-bottom:20px;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@keyframes modalIn{from{transform:translateY(20px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;border:none;border-radius:var(--radius-md);font-size:var(--font-base);font-weight:600;cursor:pointer;padding:12px 24px;transition:transform var(--dur-fast),opacity var(--dur-fast);min-height:44px;}
+.btn:active{transform:scale(0.97);}
+.btn:disabled{opacity:0.4;pointer-events:none;}
+.btn-primary{background:var(--color-primary);color:#fff;width:100%;}
+.btn-danger{background:var(--color-danger);color:#fff;}
+.btn-outline{background:transparent;border:1.5px solid var(--color-primary);color:var(--color-primary);}
+.btn-ghost{background:transparent;color:var(--color-primary);}
+.btn-sm{padding:8px 16px;font-size:var(--font-sm);min-height:36px;border-radius:var(--radius-sm);}
+.btn-lg{min-height:56px;font-size:var(--font-md);}
+.btn-round{border-radius:var(--radius-xl);}
+
+.input-group{margin-bottom:16px;}
+.input-label{font-size:var(--font-sm);font-weight:600;color:var(--color-text-primary);margin-bottom:6px;display:block;}
+.input-field{width:100%;height:48px;border:1.5px solid var(--color-separator);border-radius:var(--radius-sm);padding:0 14px;font-size:var(--font-base);color:var(--color-text-primary);background:var(--color-card);transition:border-color var(--dur-fast);outline:none;}
+.input-field:focus{border-color:var(--color-primary);}
+.input-field.error{border-color:var(--color-danger);}
+textarea.input-field{height:120px;padding:12px 14px;resize:none;line-height:1.5;}
+
+.section-title{font-size:var(--font-md);font-weight:700;color:var(--color-text-primary);margin:20px 0 12px;display:flex;align-items:center;gap:8px;}
+
+.filter-bar{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.filter-bar::-webkit-scrollbar{display:none;}
+.filter-chip{padding:8px 16px;border-radius:var(--radius-xl);font-size:var(--font-sm);background:var(--color-card);color:var(--color-text-secondary);border:1px solid var(--color-separator);white-space:nowrap;cursor:pointer;transition:all var(--dur-fast);flex-shrink:0;}
+.filter-chip.active{background:var(--color-primary);color:#fff;border-color:var(--color-primary);}
+
+.grid-6{padding:16px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.grid-item{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;padding:16px 8px;border-radius:var(--radius-md);background:var(--color-card);transition:transform var(--dur-fast);}
+.grid-item:active{transform:scale(0.96);}
+.grid-icon{width:44px;height:44px;border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:20px;}
+.grid-label{font-size:var(--font-xs);color:var(--color-text-primary);font-weight:500;}
+
+.red-dot{position:relative;}
+.red-dot::after{content:'';position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:var(--color-danger);}
+.badge{background:var(--color-danger);color:#fff;font-size:10px;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 5px;}
+
+.status-bar-step{display:flex;align-items:center;justify-content:space-between;margin:16px 0;position:relative;}
+.status-step-line{position:absolute;top:14px;left:28px;right:28px;height:2px;background:var(--color-separator);z-index:0;}
+.status-step-fill{position:absolute;top:14px;left:28px;height:2px;background:var(--color-primary);z-index:1;transition:width var(--dur-slow);}
+.status-step-dot{width:28px;height:28px;border-radius:50%;border:3px solid var(--color-separator);background:var(--color-card);z-index:2;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--color-text-tertiary);transition:all var(--dur-normal);}
+.status-step-dot.done{border-color:var(--color-success);background:var(--color-success);color:#fff;}
+.status-step-dot.current{border-color:var(--color-primary);background:var(--color-card);color:var(--color-primary);}
+
+.progress-ring{transform:rotate(-90deg);}
+.progress-ring circle{transition:stroke-dashoffset var(--dur-normal);}
+
+.sos-ripple{position:fixed;inset:0;z-index:600;pointer-events:none;display:none;}
+.sos-ripple.show{display:block;animation:sosRedFlash 0.2s 2;}
+@keyframes sosRedFlash{0%,100%{background:transparent;}50%{background:rgba(255,59,48,0.3);}}
+
+.scrollable{overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.voice-btn{width:32px;height:32px;border-radius:50%;background:var(--color-primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:all var(--dur-fast);flex-shrink:0;}
+.voice-btn:active{transform:scale(0.9);}
+.voice-btn.recording{background:var(--color-danger);animation:voicePulse 0.8s ease-in-out infinite;}
+@keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(255,59,48,0.5);}50%{box-shadow:0 0 0 8px rgba(255,59,48,0);}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="status-bar"></div>
+  <div id="nav-bar">
+    <div class="nav-back" id="navBack" style="display:none">
+      <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+    </div>
+    <div class="nav-title" id="navTitle">NearU</div>
+    <div class="nav-action" id="navAction"></div>
+  </div>
+  <div id="content"></div>
+  <div id="tabbar" style="display:none"></div>
+  <div class="fab fab-sos" id="fabSos" style="display:none" title="SOS紧急求助">SOS</div>
+  <div class="fab fab-publish" id="fabPublish" style="display:none" title="发布需求">+</div>
+  <div class="sos-ripple" id="sosRipple"></div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+
+function uuid(){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c=='x'?r:r&0x3|0x8).toString(16);});}
+function now(){return Date.now();}
+function ts(){return new Date().toISOString();}
+function fmtTime(t){const d=new Date(t);const pad=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+function fmtRel(t){const diff=now()-t;if(diff<6e4)return'刚刚';if(diff<36e5)return Math.floor(diff/6e4)+'分钟前';if(diff<864e5)return Math.floor(diff/36e5)+'小时前';return fmtTime(t);}
+
+const NEED_CATEGORIES=['生活代办','维修','陪伴','医疗','购物','咨询','其他'];
+const NEED_CATEGORY_ICONS={ '生活代办':'📋','维修':'🔧','陪伴':'🤝','医疗':'💊','购物':'🛒','咨询':'💬','其他':'📌' };
+const NEED_CATEGORY_COLORS={ '生活代办':'#FF9500','维修':'#007AFF','陪伴':'#FF3B30','医疗':'#34C759','购物':'#FF9500','咨询':'#5856D6','其他':'#8E8E93' };
+const SOS_TYPES=['摔倒','不适','受伤','其他'];
+const NEED_STATUS_MAP={
+  DRAFT:'草稿',PUBLISHED:'已发布',CLAIMED:'已接单',PENDING_CONFIRM:'已完成待确认',
+  COMPLETED:'已完成',RATED:'已评价',CANCELLED:'已取消',CLOSED:'已关闭',TRANSFERRED:'已转单'
+};
+const CASE_STAGES=['评估','计划','执行','收尾','结案'];
+const CASE_STATUS_MAP={
+  CREATED:'已创建',ASSESSING:'评估中',PLANNING:'计划中',EXECUTING:'执行中',
+  PAUSED:'已暂停',ESCALATED:'已升级',WRAPPING:'收尾中',CLOSING:'结案审核中',CLOSED:'已结案',CANCELLED:'已取消',REOPENED:'已重新打开'
+};
+const ROLES={R:'居民',H:'互助达人',V:'志愿者',W:'社工者',S:'工作人员'};
+const HELPER_LEVELS={0:'无',1:'🥉铜牌',2:'🥈银牌',3:'🥇金牌'};
+
+const EventBus={_events:{},on(e,fn){(this._events[e]=this._events[e]||[]).push(fn);return ()=>{this._events[e]=this._events[e].filter(f=>f!==fn);};},off(e,fn){if(this._events[e])this._events[e]=this._events[e].filter(f=>f!==fn);},emit(e,...args){(this._events[e]||[]).forEach(fn=>fn(...args));if(e!=='log:new'&&e!=='log:auto'&&!e.startsWith('data:')&&!e.startsWith('ui:'))this.emit('log:auto',e,...args);},once(e,fn){const w=(...args)=>{fn(...args);this.off(e,w);};this.on(e,w);}};
+
+const STORE_KEYS={users:'nearu_users',needs:'nearu_needs',offers:'nearu_offers',cases:'nearu_cases',caseVolunteers:'nearu_case_volunteers',notifications:'nearu_notifications',logs:'nearu_logs',rankings:'nearu_rankings',configs:'nearu_configs',volunteers:'nearu_volunteers',staff:'nearu_staff',auditLogs:'nearu_audit_logs',currentUser:'nearu_current_user'};
+
+const DataStore={
+  _cache:{},
+  init(){
+    Object.keys(STORE_KEYS).forEach(k=>{
+      const raw=localStorage.getItem(STORE_KEYS[k]);
+      try{this._cache[k]=raw?JSON.parse(raw):[];}catch(e){this._cache[k]=[];}
+    });
+    this._indexes={users:{},needs:{},offers:{},cases:{},notifications:{}};
+    (this._cache.users||[]).forEach(u=>this._indexes.users[u.id]=u);
+    (this._cache.needs||[]).forEach(n=>this._indexes.needs[n.id]=n);
+    (this._cache.offers||[]).forEach(o=>this._indexes.offers[o.id]=o);
+    (this._cache.cases||[]).forEach(c=>this._indexes.cases[c.id]=c);
+    (this._cache.notifications||[]).forEach(n=>this._indexes.notifications[n.id]=n);
+  },
+  _save(key){try{localStorage.setItem(STORE_KEYS[key],JSON.stringify(this._cache[key]||[]));}catch(e){EventBus.emit('error','storage_full');}},
+  getUser(id){return (this._cache.users||[]).find(u=>u.id===id);},
+  getUserByPhone(phone){return (this._cache.users||[]).find(u=>u.phone===phone);},
+  getUsers(filter){let arr=this._cache.users||[];if(filter){if(filter.role)arr=arr.filter(u=>u.role===filter.role);if(filter.community_id)arr=arr.filter(u=>u.community_id===filter.community_id);if(filter.status)arr=arr.filter(u=>u.status===filter.status);}return arr;},
+  saveUser(user){
+    let arr=this._cache.users||[];const idx=arr.findIndex(u=>u.id===user.id);
+    if(idx>=0){const old={...arr[idx]};arr[idx]={...arr[idx],...user,updated_at:ts()};}else{arr.push({...user,updated_at:ts()});}
+    this._cache.users=arr;this._indexes.users[user.id]=user;this._save('users');
+  },
+  getNeed(id){return (this._cache.needs||[]).find(n=>n.id===id);},
+  getNeeds(filter){
+    let arr=this._cache.needs||[];
+    if(filter){
+      if(filter.status)arr=arr.filter(n=>n.status===filter.status);
+      if(filter.type)arr=arr.filter(n=>n.type===filter.type);
+      if(filter.publisher_id)arr=arr.filter(n=>n.publisher_id===filter.publisher_id);
+      if(filter.claimed_by)arr=arr.filter(n=>n.claimed_by===filter.claimed_by);
+      if(filter.category)arr=arr.filter(n=>n.category===filter.category);
+      if(filter.status_in)arr=arr.filter(n=>filter.status_in.includes(n.status));
+      if(filter.exclude_publisher)arr=arr.filter(n=>n.publisher_id!==filter.exclude_publisher);
+    }
+    return arr.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  },
+  saveNeed(need){
+    let arr=this._cache.needs||[];const idx=arr.findIndex(n=>n.id===need.id);
+    if(idx>=0){arr[idx]={...arr[idx],...need,updated_at:ts()};}else{arr.push({...need,updated_at:ts()});}
+    this._cache.needs=arr;this._indexes.needs[need.id]=need;this._save('needs');
+    EventBus.emit('data:changed','needs',need.id);
+  },
+  getOffer(id){return (this._cache.offers||[]).find(o=>o.id===id);},
+  getOffers(filter){
+    let arr=this._cache.offers||[];
+    if(filter){
+      if(filter.need_id)arr=arr.filter(o=>o.need_id===filter.need_id);
+      if(filter.helper_id)arr=arr.filter(o=>o.helper_id===filter.helper_id);
+      if(filter.status)arr=arr.filter(o=>o.status===filter.status);
+    }
+    return arr.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  },
+  saveOffer(offer){
+    let arr=this._cache.offers||[];const idx=arr.findIndex(o=>o.id===offer.id);
+    if(idx>=0){arr[idx]={...arr[idx],...offer,updated_at:ts()};}else{arr.push({...offer,updated_at:ts()});}
+    this._cache.offers=arr;this._indexes.offers[offer.id]=offer;this._save('offers');
+  },
+  getCase(id){return (this._cache.cases||[]).find(c=>c.id===id);},
+  getCases(filter){
+    let arr=this._cache.cases||[];
+    if(filter){
+      if(filter.status)arr=arr.filter(c=>c.status===filter.status);
+      if(filter.need_id)arr=arr.filter(c=>c.need_id===filter.need_id);
+    }
+    return arr.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  },
+  saveCase(c){
+    let arr=this._cache.cases||[];const idx=arr.findIndex(x=>x.id===c.id);
+    if(idx>=0){arr[idx]={...arr[idx],...c,updated_at:ts()};}else{arr.push({...c,updated_at:ts()});}
+    this._cache.cases=arr;this._indexes.cases[c.id]=c;this._save('cases');
+  },
+  getCaseVolunteers(filter){
+    let arr=this._cache.caseVolunteers||[];
+    if(filter){
+      if(filter.case_id)arr=arr.filter(cv=>cv.case_id===filter.case_id);
+      if(filter.volunteer_id)arr=arr.filter(cv=>cv.volunteer_id===filter.volunteer_id);
+    }
+    return arr;
+  },
+  saveCaseVolunteer(cv){
+    let arr=this._cache.caseVolunteers||[];const idx=arr.findIndex(x=>x.id===cv.id);
+    if(idx>=0){arr[idx]={...arr[idx],...cv};}else{arr.push(cv);}
+    this._cache.caseVolunteers=arr;this._save('caseVolunteers');
+  },
+  getVolunteer(userId){return (this._cache.volunteers||[]).find(v=>v.user_id===userId);},
+  saveVolunteer(v){
+    let arr=this._cache.volunteers||[];const idx=arr.findIndex(x=>x.user_id===v.user_id);
+    if(idx>=0){arr[idx]={...arr[idx],...v,updated_at:ts()};}else{arr.push({...v,updated_at:ts()});}
+    this._cache.volunteers=arr;this._save('volunteers');
+  },
+  getNotifications(filter){
+    let arr=this._cache.notifications||[];
+    if(filter){
+      if(filter.user_id)arr=arr.filter(n=>n.user_id===filter.user_id);
+      if(filter.is_read!==undefined)arr=arr.filter(n=>n.is_read===filter.is_read);
+      if(filter.type)arr=arr.filter(n=>n.type===filter.type);
+    }
+    return arr.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  },
+  saveNotification(n){
+    let arr=this._cache.notifications||[];arr.push(n);
+    this._cache.notifications=arr;this._indexes.notifications[n.id]=n;this._save('notifications');
+    EventBus.emit('notification:new',n);
+  },
+  markNotificationRead(id){
+    let arr=this._cache.notifications||[];const n=arr.find(x=>x.id===id);
+    if(n){n.is_read=true;this._save('notifications');}
+  },
+  getLogs(filter){
+    let arr=this._cache.logs||[];
+    if(filter){
+      if(filter.user_id)arr=arr.filter(l=>l.user_id===filter.user_id);
+      if(filter.action)arr=arr.filter(l=>l.action===filter.action);
+      if(filter.target_type)arr=arr.filter(l=>l.target_type===filter.target_type);
+    }
+    return arr.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  },
+  saveLog(log){let arr=this._cache.logs||[];arr.push(log);if(arr.length>10000)arr=arr.slice(-10000);this._cache.logs=arr;this._save('logs');},
+  getConfig(key){const item=(this._cache.configs||[]).find(c=>c.key===key);return item?item.value:null;},
+  saveConfig(key,value,description,updatedBy){
+    let arr=this._cache.configs||[];const idx=arr.findIndex(c=>c.key===key);
+    if(idx>=0){arr[idx]={...arr[idx],value,updated_by:updatedBy,updated_at:ts()};}else{arr.push({id:uuid(),key,value,description,updated_by:updatedBy,updated_at:ts()});}
+    this._cache.configs=arr;this._save('configs');
+  },
+  getRankings(cycle){
+    let arr=this._cache.rankings||[];if(cycle)arr=arr.filter(r=>r.cycle===cycle);
+    return arr.sort((a,b)=>b.points-a.points);
+  },
+  saveRanking(r){
+    let arr=this._cache.rankings||[];const idx=arr.findIndex(x=>x.user_id===r.user_id&&x.cycle===r.cycle);
+    if(idx>=0){arr[idx]={...arr[idx],...r,updated_at:ts()};}else{arr.push({...r,updated_at:ts()});}
+    this._cache.rankings=arr;this._save('rankings');
+  },
+  getAuditLogs(filter){
+    let arr=this._cache.auditLogs||[];
+    if(filter){if(filter.target_type)arr=arr.filter(a=>a.target_type===filter.target_type);}
+    return arr.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  },
+  saveAuditLog(al){let arr=this._cache.auditLogs||[];arr.push(al);this._cache.auditLogs=arr;this._save('auditLogs');},
+  getCurrentUserKey(){return STORE_KEYS.currentUser;},
+};
+
+const SharedSync = (() => {
+  const isShared = typeof window !== 'undefined' && !window.location.hostname.includes('localhost') && !window.location.hostname.includes('127.0.0.1');
+  const API = isShared ? window.location.origin + '/api' : '';
+  const KEYS = ['users','needs','offers','cases','caseVolunteers','notifications','logs','rankings','configs','volunteers','staff','auditLogs'];
+  let pollTimer, lastVersion = 0;
+
+  async function fetchAll() {
+    if (!isShared) return;
+    try {
+      const res = await fetch(API + '/full');
+      const d = await res.json();
+      KEYS.forEach(k => {
+        if (Array.isArray(d[k])) {
+          DataStore._cache[k] = d[k];
+          localStorage.setItem(STORE_KEYS[k], JSON.stringify(d[k]));
+        }
+      });
+      DataStore._indexes = { users: {}, needs: {}, offers: {}, cases: {}, notifications: {} };
+      (DataStore._cache.users || []).forEach(u => DataStore._indexes.users[u.id] = u);
+      (DataStore._cache.needs || []).forEach(n => DataStore._indexes.needs[n.id] = n);
+      (DataStore._cache.offers || []).forEach(o => DataStore._indexes.offers[o.id] = o);
+      (DataStore._cache.cases || []).forEach(c => DataStore._indexes.cases[c.id] = c);
+      (DataStore._cache.notifications || []).forEach(n => DataStore._indexes.notifications[n.id] = n);
+      lastVersion = Date.now();
+    } catch (e) { /* offline fallback */ }
+  }
+
+  async function pushAll() {
+    if (!isShared) return;
+    try {
+      const d = {}; KEYS.forEach(k => { d[k] = DataStore._cache[k] || []; });
+      await fetch(API + '/full', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
+    } catch (e) { /* will retry next poll */ }
+  }
+
+  function startPolling() {
+    if (!isShared) return;
+    pollTimer = setInterval(async () => {
+      try {
+        const res = await fetch(API + '/full');
+        const d = await res.json();
+        const changed = KEYS.some(k => {
+          const local = JSON.stringify(DataStore._cache[k] || []);
+          const remote = JSON.stringify(d[k] || []);
+          return local !== remote;
+        });
+        if (changed) {
+          KEYS.forEach(k => { DataStore._cache[k] = d[k] || []; });
+          DataStore._indexes = { users: {}, needs: {}, offers: {}, cases: {}, notifications: {} };
+          (DataStore._cache.users || []).forEach(u => DataStore._indexes.users[u.id] = u);
+          (DataStore._cache.needs || []).forEach(n => DataStore._indexes.needs[n.id] = n);
+          (DataStore._cache.offers || []).forEach(o => DataStore._indexes.offers[o.id] = o);
+          (DataStore._cache.cases || []).forEach(c => DataStore._indexes.cases[c.id] = c);
+          (DataStore._cache.notifications || []).forEach(n => DataStore._indexes.notifications[n.id] = n);
+          Router.refresh();
+        }
+      } catch (e) { /* skip */ }
+    }, 3000);
+  }
+
+  const origInit = DataStore.init;
+  DataStore.init = async function () {
+    if (isShared) {
+      DataStore._cache = {}; KEYS.forEach(k => DataStore._cache[k] = []);
+      await fetchAll();
+      startPolling();
+    } else {
+      origInit.call(this);
+    }
+  };
+
+  const origSave = DataStore._save;
+  DataStore._save = function (key) {
+    origSave.call(this, key);
+    if (isShared) pushAll();
+  };
+
+  return { isShared, API, fetchAll, pushAll };
+})();
+
+const LogSystem={
+  record(action,targetType,targetId,detail,oldStatus,newStatus){
+    const u=AppState.currentUser;
+    const log={id:uuid(),user_id:u?u.id:null,user_name:u?u.name:'系统',user_role:u?u.role:'SYSTEM',action,target_type:targetType,target_id:targetId,detail:detail||{},old_status:oldStatus||null,new_status:newStatus||null,created_at:ts()};
+    DataStore.saveLog(log);EventBus.emit('log:new',log);
+  }
+};
+
+const NotificationSystem={
+  notify(userId,type,title,content,targetType,targetId,important){
+    const n={id:uuid(),user_id:userId,type,title,content,target_type:targetType||null,target_id:targetId||null,is_read:false,is_important:!!important,created_at:ts()};
+    DataStore.saveNotification(n);
+  },
+  notifyRole(role,type,title,content,targetType,targetId,important){
+    const users=DataStore.getUsers({role,status:'active'});
+    users.forEach(u=>this.notify(u.id,type,title,content,targetType,targetId,important));
+  },
+  notifyAll(type,title,content,targetType,targetId,important){
+    const users=DataStore.getUsers({status:'active'});
+    users.forEach(u=>this.notify(u.id,type,title,content,targetType,targetId,important));
+  },
+  notifyCommunity(communityId,type,title,content,targetType,targetId,important){
+    const users=DataStore.getUsers({community_id:communityId,status:'active'});
+    users.forEach(u=>this.notify(u.id,type,title,content,targetType,targetId,important));
+  },
+};
+
+const AppState={
+  currentUser:null,
+  pageStack:[],
+  currentTab:'home',
+  isElderly:false,
+  init(){
+    const raw=localStorage.getItem(DataStore.getCurrentUserKey());
+    if(raw){try{this.currentUser=JSON.parse(raw);}catch(e){}}
+    this.isElderly=this.currentUser?!!this.currentUser.accessibility_mode:false;
+    if(this.isElderly)document.body.classList.add('elderly');
+  },
+  setCurrentUser(user){
+    this.currentUser=user;
+    localStorage.setItem(DataStore.getCurrentUserKey(),JSON.stringify(user));
+    this.isElderly=!!user.accessibility_mode;
+    document.body.classList.toggle('elderly',this.isElderly);
+    EventBus.emit('user:changed',user);
+  },
+  logout(){
+    this.currentUser=null;this.pageStack=[];this.currentTab='home';
+    localStorage.removeItem(DataStore.getCurrentUserKey());
+    document.body.classList.remove('elderly');this.isElderly=false;
+    EventBus.emit('user:logout');
+    Router.navigate('login');
+  },
+  get isLoggedIn(){return !!this.currentUser;},
+  get userRole(){return this.currentUser?this.currentUser.role:null;},
+  isRole(role){return this.userRole===role;},
+  checkPermission(action){
+    if(!this.currentUser)return false;
+    if(this.currentUser.status==='frozen')return false;
+    return true;
+  }
+};
+
+const Router={
+  _currentPage:null,
+  _currentTab:null,
+  init(){
+    $('#navBack').addEventListener('click',()=>this.back());
+    EventBus.on('ui:navigate',({page,params})=>this.navigate(page,params));
+    EventBus.on('ui:back',()=>this.back());
+    EventBus.on('ui:switchTab',({tab})=>this.switchTab(tab));
+  },
+  navigate(page,params={}){
+    if(this._currentPage)AppState.pageStack.push({page:this._currentPage,params:this._currentParams||{},scrollY:$('#content').scrollTop});
+    this._currentPage=page;this._currentParams=params;
+    this._renderPage(page,params);
+    $('#navBack').style.display=AppState.pageStack.length>0||page!=='login'?'flex':'none';
+    $('#content').scrollTop=0;
+    this._hideFabs(page);
+  },
+  back(){
+    if(AppState.pageStack.length===0){
+      if(this._currentPage&&this._currentPage!=='home'&&!this._currentPage.startsWith('tab_')){Router.navigate('home');}
+      return;
+    }
+    const prev=AppState.pageStack.pop();
+    this._currentPage=prev.page;this._currentParams=prev.params;
+    const isTab=prev.page&&prev.page.startsWith('tab_');
+    if(isTab){
+      const tab=prev.page.replace('tab_','');
+      AppState.currentTab=tab;this._renderTab(tab);this._updateTabBar(tab);this._showFabs(tab);
+      $('#tabbar').style.display='flex';$('#navBack').style.display='none';
+    }else{
+      this._renderPage(prev.page,prev.params);
+      $('#navBack').style.display=AppState.pageStack.length>0||prev.page!=='login'?'flex':'none';
+      $('#tabbar').style.display='none';
+    }
+    requestAnimationFrame(()=>{$('#content').scrollTop=prev.scrollY||0;});
+  },
+  switchTab(tab){
+    AppState.currentTab=tab;AppState.pageStack=[];
+    this._currentPage='tab_'+tab;this._currentParams={};
+    this._renderTab(tab);
+    $('#navBack').style.display='none';
+    this._updateTabBar(tab);
+    this._showFabs(tab);
+    $('#tabbar').style.display='flex';
+  },
+  _renderPage(page,params){
+    switch(page){
+      case 'login':UI.renderLogin();break;
+      case 'home':UI.renderHome();break;
+      case 'publish':UI.renderPublish();break;
+      case 'need_detail':UI.renderNeedDetail(params.needId);break;
+      case 'profile':UI.renderProfile();break;
+      case 'notifications':UI.renderNotifications();break;
+      case 'points':UI.renderPoints();break;
+      case 'ranking':UI.renderRanking();break;
+      case 'apply_helper':UI.renderApplyHelper();break;
+      case 'apply_volunteer':UI.renderApplyVolunteer();break;
+      case 'my_needs':UI.renderMyNeeds();break;
+      case 'my_offers':UI.renderMyOffers();break;
+      case 'sos_respond':UI.renderSOSRespond(params.needId);break;
+      case 'case_detail':UI.renderCaseDetail(params.caseId);break;
+      case 'my_cases':UI.renderMyCases();break;
+      case 'admin_dashboard':UI.renderAdminDashboard();break;
+      case 'admin_needs':UI.renderAdminNeeds();break;
+      case 'admin_sos':UI.renderAdminSOS();break;
+      case 'admin_cases':UI.renderAdminCases();break;
+      case 'admin_users':UI.renderAdminUsers();break;
+      case 'admin_audit':UI.renderAdminAudit();break;
+      case 'admin_notifications':UI.renderAdminNotifications();break;
+      case 'admin_logs':UI.renderAdminLogs();break;
+      case 'admin_stats':UI.renderAdminStats();break;
+      case 'admin_config':UI.renderAdminConfig();break;
+      default:UI.renderHome();
+    }
+    $('#tabbar').style.display='none';
+  },
+  _renderTab(tab){
+    $('#tabbar').style.display='flex';
+    this._updateTabBar(tab);
+    $('#content').scrollTop=0;
+    switch(tab){
+      case 'home':UI.renderHome();break;
+      case 'hall':UI.renderHall();break;
+      case 'mine':UI.renderMine();break;
+      case 'notify':UI.renderNotifications();break;
+      case 'cases':UI.renderMyCases();break;
+      default:UI.renderHome();
+    }
+  },
+  _updateTabBar(activeTab){
+    const tabs=$('#tabbar').querySelectorAll('.tab-item');
+    tabs.forEach(t=>{t.classList.toggle('active',t.dataset.tab===activeTab);});
+  },
+  _hideFabs(page){
+    if(!AppState.isLoggedIn){$('#fabPublish').style.display='none';$('#fabSos').style.display='none';return;}
+    const show=page==='home'||page.startsWith('tab_');
+    $('#fabPublish').style.display=show?'flex':'none';
+    $('#fabSos').style.display=show?'flex':'none';
+  },
+  _showFabs(tab){
+    if(!AppState.isLoggedIn){$('#fabPublish').style.display='none';$('#fabSos').style.display='none';return;}
+    $('#fabPublish').style.display='flex';
+    $('#fabSos').style.display='flex';
+  },
+  refresh(){
+    if(!this._currentPage)return;
+    if(this._currentPage.startsWith('tab_')){
+      const tab=this._currentPage.replace('tab_','');
+      this._renderTab(tab);this._updateTabBar(tab);this._showFabs(tab);
+      $('#tabbar').style.display='flex';
+    }else{
+      this._renderPage(this._currentPage,this._currentParams||{});
+    }
+  },
+};
+
+function showToast(msg,type=''){
+  const existing=$('.toast');if(existing)existing.remove();
+  const el=document.createElement('div');el.className='toast '+type;el.textContent=msg;
+  $('#app').appendChild(el);
+  const dur=AppState.isElderly?4000:2500;
+  setTimeout(()=>{if(el.parentNode)el.remove();},dur);
+}
+
+function showModal(options){
+  const overlay=document.createElement('div');overlay.className='modal-overlay'+(options.center?' center':'');
+  const panel=document.createElement('div');panel.className='modal-panel';
+  if(options.title){const h=document.createElement('div');h.style.cssText='font-size:var(--font-md);font-weight:700;text-align:center;margin-bottom:16px;';h.textContent=options.title;panel.appendChild(h);}
+  if(options.content){const c=document.createElement('div');c.style.cssText='font-size:var(--font-base);color:var(--color-text-secondary);text-align:center;margin-bottom:20px;white-space:pre-wrap;line-height:1.6;';c.textContent=options.content;panel.appendChild(c);}
+  if(options.custom){options.custom(panel);}
+  if(options.buttons){
+    const btnRow=document.createElement('div');btnRow.style.cssText='display:flex;gap:12px;';
+    options.buttons.forEach(btn=>{
+      const b=document.createElement('button');
+      b.className='btn '+(btn.type||'btn-primary');b.style.flex='1';b.textContent=btn.label;
+      b.addEventListener('click',()=>{close();if(btn.onClick)btn.onClick();});
+      btnRow.appendChild(b);
+    });
+    panel.appendChild(btnRow);
+  }
+  overlay.appendChild(panel);$('#app').appendChild(overlay);
+  function close(){if(overlay.parentNode)overlay.remove();}
+  overlay.addEventListener('click',(e)=>{if(e.target===overlay&&options.backdropClose!==false)close();});
+  return close;
+}
+
+function showLoading(msg){const overlay=document.createElement('div');overlay.className='modal-overlay center';overlay.id='_loading_overlay';const panel=document.createElement('div');panel.style.cssText='background:var(--color-card);padding:24px 32px;border-radius:var(--radius-lg);text-align:center;';panel.innerHTML=`<div style="width:36px;height:36px;border:3px solid var(--color-separator);border-top-color:var(--color-primary);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px;"></div><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">${msg||'加载中...'}</div>`;overlay.appendChild(panel);document.body.appendChild(overlay);return ()=>{const el=$('#_loading_overlay');if(el)el.remove();};}
+
+const styleSheet=document.styleSheets[0];
+try{styleSheet.insertRule('@keyframes spin{to{transform:rotate(360deg);}}',styleSheet.cssRules.length);}catch(e){}
+
+const SeedData={
+  create(){
+    const users=DataStore.getUsers({});
+    if(users.length>0){
+      const check=users.find(u=>u.phone==='13800005001');
+      if(!check||check.role!=='W'||check.name==='赵爷爷'){
+        DataStore._cache.users=[];DataStore._save('users');
+        DataStore._cache.volunteers=[];DataStore._save('volunteers');
+      }else{return;}
+    }
+    const u1={id:uuid(),name:'张大爷',nickname:'老张',phone:'13800001001',avatar:'',role:'R',community_id:'c001',community_name:'阳光社区',building:'1',unit:'1',room:'101',age:68,points:120,helper_level:0,helper_status:null,volunteer_status:null,emergency_contact:'13800001002',medical_notes:'高血压，需定期服药',accessibility_mode:true,status:'active',created_at:ts()};
+    const u2={id:uuid(),name:'李阿姨',nickname:'热心李姐',phone:'13800002001',avatar:'',role:'H',community_id:'c001',community_name:'阳光社区',building:'2',unit:'1',room:'201',age:45,points:450,helper_level:2,helper_status:'approved',volunteer_status:null,emergency_contact:'13800002002',medical_notes:'',accessibility_mode:false,status:'active',created_at:ts()};
+    const u3={id:uuid(),name:'小王',nickname:'志愿者小王',phone:'13800003001',avatar:'',role:'V',community_id:'c001',community_name:'阳光社区',building:'3',unit:'2',room:'302',age:28,points:680,helper_level:3,helper_status:'approved',volunteer_status:'approved',emergency_contact:'13800003002',medical_notes:'',accessibility_mode:false,status:'active',created_at:ts()};
+    const u4={id:uuid(),name:'刘工作',nickname:'社区小刘',phone:'13800004001',avatar:'',role:'S',community_id:'c001',community_name:'阳光社区',building:'',unit:'',room:'',age:32,points:0,helper_level:0,helper_status:null,volunteer_status:null,emergency_contact:'',medical_notes:'',accessibility_mode:false,status:'active',created_at:ts()};
+    const u5={id:uuid(),name:'陈社工',nickname:'社工小陈',phone:'13800005001',avatar:'',role:'W',community_id:'c001',community_name:'阳光社区',building:'1',unit:'1',room:'103',age:30,points:200,helper_level:2,helper_status:'approved',volunteer_status:null,emergency_contact:'13800005002',medical_notes:'',accessibility_mode:false,status:'active',created_at:ts()};
+    DataStore.saveUser(u1);DataStore.saveUser(u2);DataStore.saveUser(u3);DataStore.saveUser(u4);DataStore.saveUser(u5);
+
+    const v3={id:uuid(),user_id:u3.id,skills:['陪伴','维修','急救'],certifications:[{name:'急救员证',url:''}],service_hours:0,available_time:[{day:'周一至周五',start:'18:00',end:'21:00'},{day:'周末',start:'09:00',end:'18:00'}],max_radius_km:3,is_on_duty:true,status:'active',audit_status:'approved',audit_by:u4.id,audit_at:ts(),audit_comment:'资质审核通过',created_at:ts(),updated_at:ts()};
+    DataStore.saveVolunteer(v3);
+    const staff1={id:uuid(),user_id:u4.id,department:'社区服务部',position:'社区管理员',permissions:['all'],managed_communities:['c001'],status:'active',created_at:ts()};
+    DataStore._cache.staff=DataStore._cache.staff||[];DataStore._cache.staff.push(staff1);DataStore._save('staff');
+
+    const n1={id:uuid(),publisher_id:u1.id,type:'normal',category:'生活代办',title:'帮忙去药店取药',description:'我在社区卫生站开了药，但腿脚不方便，希望有人帮忙去取一下。地址在社区门口药店。',address:'阳光社区门口健康药店',urgent_level:1,reward_points:10,images:[],preferred_time:'尽快',status:'PUBLISHED',claimed_by:null,case_id:null,completed_at:null,cancel_reason:'',rating:null,rating_comment:'',is_anomaly:false,anomaly_reason:'',created_at:new Date(now()-36e5).toISOString(),updated_at:ts()};
+    const n2={id:uuid(),publisher_id:u5.id,type:'normal',category:'陪伴',title:'想找人聊聊天散散步',description:'一个人在家闷得慌，想找人说说话，在小区里散散步。',address:'阳光社区1栋附近',urgent_level:0,reward_points:5,images:[],preferred_time:'今天下午',status:'PUBLISHED',claimed_by:null,case_id:null,completed_at:null,cancel_reason:'',rating:null,rating_comment:'',is_anomaly:false,anomaly_reason:'',created_at:new Date(now()-72e5).toISOString(),updated_at:ts()};
+    const n3={id:uuid(),publisher_id:u1.id,type:'normal',category:'维修',title:'水龙头漏水需要修理',description:'厨房水龙头一直在滴水，希望有人帮忙看看修一下。',address:'阳光社区1栋1单元101',urgent_level:1,reward_points:15,images:[],preferred_time:'这两天都可以',status:'PUBLISHED',claimed_by:null,case_id:null,completed_at:null,cancel_reason:'',rating:null,rating_comment:'',is_anomaly:false,anomaly_reason:'',created_at:new Date(now()-1728e5).toISOString(),updated_at:ts()};
+    const n4={id:uuid(),publisher_id:u5.id,type:'normal',category:'购物',title:'帮忙买些菜',description:'需要买些蔬菜和水果，清单：白菜、土豆、苹果。',address:'阳光社区附近菜市场',urgent_level:0,reward_points:8,images:[],preferred_time:'上午',status:'PUBLISHED',claimed_by:null,case_id:null,completed_at:null,cancel_reason:'',rating:null,rating_comment:'',is_anomaly:false,anomaly_reason:'',created_at:new Date(now()-2592e5).toISOString(),updated_at:ts()};
+    const n5={id:uuid(),publisher_id:u5.id,type:'normal',category:'咨询',title:'询问医保报销流程',description:'最近看病花了不少钱，想了解社区医保怎么报销。',address:'阳光社区',urgent_level:0,reward_points:5,images:[],preferred_time:'不限',status:'PUBLISHED',claimed_by:null,case_id:null,completed_at:null,cancel_reason:'',rating:null,rating_comment:'',is_anomaly:false,anomaly_reason:'',created_at:new Date(now()-432e5).toISOString(),updated_at:ts()};
+    DataStore.saveNeed(n1);DataStore.saveNeed(n2);DataStore.saveNeed(n3);DataStore.saveNeed(n4);DataStore.saveNeed(n5);
+
+    NotificationSystem.notify(u2.id,'need_new','有新的需求','有居民发布了新需求：帮忙去药店取药','need',n1.id,false);
+    NotificationSystem.notify(u2.id,'need_new','有新的需求','有居民发布了新需求：想找人聊聊天散散步','need',n2.id,false);
+    NotificationSystem.notify(u3.id,'need_new','有新的需求','有居民发布了新需求：水龙头漏水需要修理','need',n3.id,false);
+
+    DataStore.saveConfig('points_per_complete',{base:10,bonus_urgent:5,bonus_sos:20},'每次完成基础积分',u4.id);
+    DataStore.saveConfig('auto_confirm_hours',72,'自动确认超时时间(小时)',u4.id);
+    DataStore.saveConfig('sos_timeout_minutes',5,'SOS无人响应超时时间(分钟)',u4.id);
+    DataStore.saveConfig('anomaly_low_rating',2,'低评分异常阈值',u4.id);
+    DataStore.saveConfig('auto_confirm_seconds',30,'自动确认超时秒数(MVP演示用)',u4.id);
+
+    AppState.setCurrentUser(u2);
+  }
+};
+
+const UI={
+  setNav(title,showBack,actionLabel,actionFn){
+    $('#navTitle').textContent=title;
+    $('#navBack').style.display=showBack?'flex':'none';
+    if(actionLabel&&actionFn){$('#navAction').textContent=actionLabel;$('#navAction').style.display='block';$('#navAction').onclick=actionFn;}else{$('#navAction').style.display='none';$('#navAction').onclick=null;}
+  },
+  renderEmpty(icon,title,desc){
+    return `<div class="empty-state"><div style="font-size:48px;margin-bottom:12px;">${icon||'📭'}</div><div class="empty-title">${title||'暂无数据'}</div><div class="empty-desc">${desc||''}</div></div>`;
+  },
+  statusTag(status,type){
+    const clsMap={PUBLISHED:'tag-warning',CLAIMED:'tag-primary',PENDING_CONFIRM:'tag-warning',COMPLETED:'tag-success',RATED:'tag-success',CANCELLED:'tag-gray',CLOSED:'tag-gray',TRANSFERRED:'tag-gray'};
+    const label=NEED_STATUS_MAP[status]||status;
+    return `<span class="tag ${clsMap[status]||'tag-gray'}">${label}</span>`;
+  },
+  roleBadge(role){return `<span class="tag tag-primary" style="font-size:10px;">${ROLES[role]||role}</span>`;},
+
+  renderLogin(){
+    UI.setNav('NearU 友邻',false);
+    const c=$('#content');
+    c.innerHTML=`
+      <div style="display:flex;flex-direction:column;align-items:center;padding:60px 20px 20px;">
+        <div style="width:80px;height:80px;border-radius:20px;background:linear-gradient(135deg,#007AFF,#5856D6);display:flex;align-items:center;justify-content:center;font-size:36px;color:#fff;margin-bottom:20px;">🤝</div>
+        <div style="font-size:var(--font-xl);font-weight:700;color:var(--color-text-primary);margin-bottom:4px;">NearU 友邻</div>
+        <div style="font-size:var(--font-sm);color:var(--color-text-secondary);margin-bottom:40px;">智慧邻里协同服务平台</div>
+        <div style="width:100%;max-width:320px;">
+          <div class="input-group"><label class="input-label">手机号</label><input class="input-field" id="loginPhone" type="tel" placeholder="请输入手机号" maxlength="11"></div>
+          <button class="btn btn-primary btn-lg" id="loginBtn">登录 / 注册</button>
+          <div style="margin-top:32px;padding:16px;background:var(--color-card);border-radius:var(--radius-md);">
+            <div style="font-size:var(--font-sm);color:var(--color-text-secondary);margin-bottom:12px;">💡 演示账号快速登录：</div>
+            <div id="demoAccounts" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+      </div>`;
+    const demos=[{label:'👴 张大爷 (居民)',phone:'13800001001'},{label:'🤝 李阿姨 (互助达人)',phone:'13800002001'},{label:'💪 小王 (志愿者)',phone:'13800003001'},{label:'🏛️ 陈社工 (社工者)',phone:'13800005001'}];
+    $('#demoAccounts').innerHTML=demos.map(d=>`<button class="btn btn-outline btn-sm" style="justify-content:flex-start;padding:8px 12px;font-size:var(--font-sm);" onclick="doLogin('${d.phone}')">${d.label}</button>`).join('');
+    $('#loginPhone').addEventListener('keydown',(e)=>{if(e.key==='Enter')doLogin($('#loginPhone').value);});
+    $('#loginBtn').addEventListener('click',()=>doLogin($('#loginPhone').value));
+  },
+
+  renderHome(){
+    UI.setNav('NearU 友邻',false);
+    $('#fabPublish').style.display=AppState.isLoggedIn?'flex':'none';
+    $('#fabSos').style.display=AppState.isLoggedIn?'flex':'none';
+    const c=$('#content');
+    const u=AppState.currentUser;
+    if(u&&u.role==='W'){UI._renderSWHome(c,u);return;}
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + var(--bottom-safe) + 80px);">
+      ${u?`<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;background:var(--color-card);padding:12px 16px;border-radius:var(--radius-md);"><div class="card-avatar" style="width:36px;height:36px;font-size:14px;">${(u.nickname||u.name)[0]}</div><div><div style="font-size:var(--font-base);font-weight:600;">${u.nickname||u.name}</div><div style="font-size:var(--font-xs);color:var(--color-text-secondary);">${ROLES[u.role]}${u.helper_level>0?' · '+HELPER_LEVELS[u.helper_level]:''} · ${u.points}积分</div></div></div>`:''}
+      <div class="section-title">服务分类</div>
+      <div class="grid-6">${NEED_CATEGORIES.map((cat,i)=>{
+        const icons=['🛒','🔧','🤝','💊','🏥','💬','📌'];const bgs=['#FFF3E0','#E3F2FD','#FFEBEE','#E8F5E9','#E3F2FD','#EDE7F6','#F5F5F5'];
+        return`<div class="grid-item" onclick="${u?"Router.navigate('publish',{category:'${cat}'})":"showToast('请先登录')"}"><div class="grid-icon" style="background:${bgs[i]};font-size:24px;">${icons[i]}</div><div class="grid-label">${cat}</div></div>`;
+      }).join('')}</div>
+      <div class="section-title">最新需求</div>
+      <div id="homeNeedList"></div>
+    </div>`;
+    UI.renderHomeNeedList();
+  },
+  _renderSWHome(c,u){
+    const myNeeds=DataStore.getNeeds({publisher_id:u.id});
+    const myOffers=DataStore.getOffers({helper_id:u.id});
+    const myCases=DataStore.getCaseVolunteers({volunteer_id:u.id});
+    const activeCases=myCases.filter(cv=>{const cs=DataStore.getCase(cv.case_id);return cs&&!['CLOSED','CANCELLED'].includes(cs.status);});
+    const sosActive=DataStore.getNeeds({type:'sos'}).filter(n=>n.status==='WAITING'||n.status==='RESPONDED').length;
+    const pendingNeeds=DataStore.getNeeds({status:'PUBLISHED'}).length;
+    const totalN=myNeeds.length,totalO=myOffers.length,totalC=myCases.length,activeC=activeCases.length;
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + var(--bottom-safe) + 80px);">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;background:var(--color-card);padding:14px 16px;border-radius:var(--radius-md);border-left:4px solid var(--color-primary);">
+        <div class="card-avatar" style="width:42px;height:42px;font-size:16px;background:var(--color-primary);">${(u.nickname||u.name)[0]}</div>
+        <div style="flex:1;"><div style="font-size:var(--font-md);font-weight:700;">${u.nickname||u.name}</div><div style="font-size:var(--font-xs);color:var(--color-text-secondary);">🏛️ 社工者 · ${HELPER_LEVELS[u.helper_level]||''} · ${u.points}积分 · ${u.community_name||''}</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;">
+        <div class="card" style="text-align:center;padding:14px;cursor:pointer;" onclick="Router.navigate('my_needs')">
+          <div style="font-size:10px;color:var(--color-text-secondary);">我发布的需求</div><div style="font-size:28px;font-weight:700;color:var(--color-warning);">${totalN}</div>
+        </div>
+        <div class="card" style="text-align:center;padding:14px;cursor:pointer;" onclick="Router.navigate('my_offers')">
+          <div style="font-size:10px;color:var(--color-text-secondary);">我的接单</div><div style="font-size:28px;font-weight:700;color:var(--color-primary);">${totalO}</div>
+        </div>
+        <div class="card" style="text-align:center;padding:14px;cursor:pointer;border:${activeC>0?'2px solid var(--color-primary)':''};" onclick="Router.navigate('my_cases')">
+          <div style="font-size:10px;color:var(--color-text-secondary);">${activeC>0?'⏳ ':''}我的个案</div><div style="font-size:28px;font-weight:700;color:${activeC>0?'var(--color-primary)':'var(--color-text-secondary)'};">${totalC}</div>
+          ${activeC>0?`<div style="font-size:9px;color:var(--color-primary);">${activeC}个进行中</div>`:''}
+        </div>
+        <div class="card" style="text-align:center;padding:14px;cursor:pointer;background:${sosActive>0?'rgba(255,59,48,0.06)':''};" onclick="Router.navigate('hall')">
+          <div style="font-size:10px;color:var(--color-text-secondary);">待响应SOS</div><div style="font-size:28px;font-weight:700;color:${sosActive>0?'var(--color-danger)':'var(--color-text-secondary)'};">${sosActive}</div>
+          ${pendingNeeds>0?`<div style="font-size:9px;color:var(--color-text-secondary);">待接需求 ${pendingNeeds}</div>`:''}
+        </div>
+      </div>
+      <div class="section-title">快捷操作</div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;">
+        <div class="card" style="padding:14px;text-align:center;cursor:pointer;border:1.5px solid var(--color-primary);" onclick="Router.navigate('publish')">
+          <div style="font-size:22px;">📋</div><div style="font-size:var(--font-sm);font-weight:600;margin-top:4px;">发布需求</div>
+        </div>
+        <div class="card" style="padding:14px;text-align:center;cursor:pointer;border:1.5px solid var(--color-primary);" onclick="Router.navigate('hall')">
+          <div style="font-size:22px;">🤝</div><div style="font-size:var(--font-sm);font-weight:600;margin-top:4px;">接单大厅</div>
+        </div>
+        <div class="card" style="padding:14px;text-align:center;cursor:pointer;border:1.5px solid var(--color-danger);background:rgba(255,59,48,0.03);" onclick="Router.navigate('my_needs')">
+          <div style="font-size:22px;">📊</div><div style="font-size:var(--font-sm);font-weight:600;margin-top:4px;">需求追踪</div>
+        </div>
+      </div>
+      <div class="section-title" style="display:flex;justify-content:space-between;"><span>📋 社区最新需求</span><span style="font-size:var(--font-xs);color:var(--color-text-secondary);font-weight:400;">${pendingNeeds}条待接</span></div>
+      <div id="homeNeedList"></div>
+    </div>`;
+    UI.renderHomeNeedList();
+  },
+
+  renderHomeNeedList(){
+    const needs=DataStore.getNeeds({status_in:['PUBLISHED','CLAIMED']}).slice(0,10);
+    const container=$('#homeNeedList');
+    if(!container)return;
+    if(needs.length===0){container.innerHTML=UI.renderEmpty('📋','暂无需求','社区暂时没有新的需求');return;}
+    container.innerHTML=needs.map(n=>{
+      const pub=DataStore.getUser(n.publisher_id);
+      const helper=n.claimed_by?DataStore.getUser(n.claimed_by):null;
+      return`<div class="card" onclick="Router.navigate('need_detail',{needId:'${n.id}'})">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
+          <span class="tag" style="background:${NEED_CATEGORY_COLORS[n.category]}15;color:${NEED_CATEGORY_COLORS[n.category]};">${NEED_CATEGORY_ICONS[n.category]} ${n.category}</span>
+          <span style="display:flex;align-items:center;gap:4px;">${UI.statusTag(n.status)}${n.reward_points>0?`<span style="font-size:11px;color:var(--color-warning);">+${n.reward_points}积分</span>`:''}</span>
+        </div>
+        <div class="card-title">${n.title}</div>
+        <div class="card-desc">${n.description}</div>
+        <div class="card-meta">
+          <div class="card-user">${pub?`<div class="card-avatar" style="background:${NEED_CATEGORY_COLORS[n.category]};">${(pub.nickname||pub.name)[0]}</div><span>${pub.nickname||pub.name}</span>`:''}</div>
+          ${helper?`<div class="card-user">🤝 ${helper.nickname||helper.name}</div>`:''}
+          <span class="card-time">${fmtRel(new Date(n.created_at).getTime())}</span>
+        </div>
+      </div>`;
+    }).join('');
+  },
+
+  renderHall(){
+    UI.setNav('需求大厅',false);
+    const c=$('#content');
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + var(--bottom-safe) + 80px);">
+      <div class="filter-bar" id="hallFilters">${NEED_CATEGORIES.map(c=>`<div class="filter-chip" data-cat="${c}" onclick="UI.filterHall('${c}',this)">${NEED_CATEGORY_ICONS[c]} ${c}</div>`).join('')}<div class="filter-chip active" data-cat="" onclick="UI.filterHall('',this)">全部</div></div>
+      <div id="hallNeedList"></div>
+    </div>`;
+    UI._hallFilter='';
+    UI.renderHallNeedList();
+  },
+  _hallFilter:'',
+  filterHall(cat,el){
+    UI._hallFilter=cat===UI._hallFilter?'':cat;
+    const chips=document.querySelectorAll('#hallFilters .filter-chip');
+    chips.forEach(c=>c.classList.toggle('active',c.dataset.cat===UI._hallFilter));
+    UI.renderHallNeedList();
+  },
+  renderHallNeedList(){
+    const filter={status:'PUBLISHED'};
+    if(UI._hallFilter)filter.category=UI._hallFilter;
+    if(AppState.isLoggedIn)filter.exclude_publisher=AppState.currentUser.id;
+    const needs=DataStore.getNeeds(filter);
+    const container=$('#hallNeedList');
+    if(!container)return;
+    if(needs.length===0){container.innerHTML=UI.renderEmpty('📋','暂无待接需求','当前没有可接单的需求，去发布一个吧');return;}
+    container.innerHTML=needs.map(n=>{
+      const pub=DataStore.getUser(n.publisher_id);
+      return`<div class="card" onclick="Router.navigate('need_detail',{needId:'${n.id}'})">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
+          <span class="tag" style="background:${NEED_CATEGORY_COLORS[n.category]}15;color:${NEED_CATEGORY_COLORS[n.category]};">${NEED_CATEGORY_ICONS[n.category]} ${n.category}</span>
+          ${n.reward_points>0?`<span style="font-size:11px;color:var(--color-warning);font-weight:600;">悬赏 +${n.reward_points}积分</span>`:''}
+        </div>
+        <div class="card-title">${n.title}</div>
+        <div class="card-desc">${n.description}</div>
+        <div class="card-meta">
+          <div class="card-user">${pub?`<div class="card-avatar" style="background:${NEED_CATEGORY_COLORS[n.category]};">${(pub.nickname||pub.name)[0]}</div><span>${pub.nickname||pub.name}</span>`:''}</div>
+          <span class="card-time">${fmtRel(new Date(n.created_at).getTime())}</span>
+        </div>
+        ${AppState.userRole==='H'||AppState.userRole==='V'||AppState.userRole==='W'?`<button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="event.stopPropagation();doClaim('${n.id}')">我要帮忙</button>`:''}
+      </div>`;
+    }).join('');
+  },
+
+  renderMine(){
+    UI.setNav('我的',false);
+    const u=AppState.currentUser;
+    if(!u){Router.navigate('login');return;}
+    const c=$('#content');
+    if(u.role==='W'){UI._renderSWMine(c,u);return;}
+    const showHelper=u.role==='H'||u.role==='V';
+    const showVolunteer=u.role==='V';
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + var(--bottom-safe) + 80px);">
+      <div class="card" style="display:flex;align-items:center;gap:14px;">
+        <div class="card-avatar" style="width:52px;height:52px;font-size:20px;">${(u.nickname||u.name)[0]}</div>
+        <div style="flex:1;"><div style="font-size:var(--font-md);font-weight:700;">${u.nickname||u.name}</div><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">${ROLES[u.role]}${u.helper_level>0?' · '+HELPER_LEVELS[u.helper_level]:''}</div></div>
+        <div style="text-align:right;"><div style="font-size:var(--font-lg);font-weight:700;color:var(--color-warning);">${u.points}</div><div style="font-size:var(--font-xs);color:var(--color-text-secondary);">积分</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+        <div class="card" onclick="Router.navigate('my_needs')" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <span style="font-size:20px;">📋</span><span style="flex:1;font-size:var(--font-base);">我的需求</span>
+          <span style="color:var(--color-text-tertiary);font-size:20px;">›</span>
+        </div>
+        ${showHelper?`<div class="card" onclick="Router.navigate('my_offers')" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <span style="font-size:20px;">🤝</span><span style="flex:1;font-size:var(--font-base);">我的接单</span>
+          <span style="color:var(--color-text-tertiary);font-size:20px;">›</span>
+        </div>`:''}
+        ${showVolunteer?`<div class="card" onclick="Router.navigate('my_cases')" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <span style="font-size:20px;">📁</span><span style="flex:1;font-size:var(--font-base);">我的个案</span>
+          <span style="color:var(--color-text-tertiary);font-size:20px;">›</span>
+        </div>`:''}
+        <div class="card" onclick="Router.navigate('points')" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <span style="font-size:20px;">⭐</span><span style="flex:1;font-size:var(--font-base);">积分中心</span>
+          <span style="color:var(--color-text-tertiary);font-size:20px;">›</span>
+        </div>
+        <div class="card" onclick="Router.navigate('profile')" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <span style="font-size:20px;">👤</span><span style="flex:1;font-size:var(--font-base);">个人资料</span>
+          <span style="color:var(--color-text-tertiary);font-size:20px;">›</span>
+        </div>
+        ${u.role==='R'?`<div class="card" onclick="Router.navigate('apply_helper')" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <span style="font-size:20px;">🎖️</span><span style="flex:1;font-size:var(--font-base);">申请成为达人</span>
+          <span style="color:var(--color-text-tertiary);font-size:20px;">›</span>
+        </div>`:''}
+        ${u.role==='R'||u.role==='H'?`<div class="card" onclick="Router.navigate('apply_volunteer')" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <span style="font-size:20px;">💪</span><span style="flex:1;font-size:var(--font-base);">申请成为志愿者</span>
+          <span style="color:var(--color-text-tertiary);font-size:20px;">›</span>
+        </div>`:''}
+      </div>
+      <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="toggleElderly()" style="width:100%;">${AppState.isElderly?'关闭':'开启'}老年模式</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--color-danger);width:100%;" onclick="AppState.logout()">退出登录</button>
+      </div>
+    </div>`;
+  },
+  _renderSWMine(c,u){
+    const myN=DataStore.getNeeds({publisher_id:u.id}).length;
+    const myO=DataStore.getOffers({helper_id:u.id}).length;
+    const myC=DataStore.getCaseVolunteers({volunteer_id:u.id}).length;
+    const activeC=DataStore.getCaseVolunteers({volunteer_id:u.id}).filter(cv=>{const cs=DataStore.getCase(cv.case_id);return cs&&!['CLOSED','CANCELLED'].includes(cs.status);}).length;
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + var(--bottom-safe) + 80px);">
+      <div class="card" style="display:flex;align-items:center;gap:14px;border-left:4px solid var(--color-primary);">
+        <div class="card-avatar" style="width:52px;height:52px;font-size:20px;background:var(--color-primary);">${(u.nickname||u.name)[0]}</div>
+        <div style="flex:1;"><div style="font-size:var(--font-md);font-weight:700;">${u.nickname||u.name}</div><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">🏛️ 社工者 · ${HELPER_LEVELS[u.helper_level]||''} · ${u.community_name||''}</div></div>
+        <div style="text-align:right;"><div style="font-size:var(--font-lg);font-weight:700;color:var(--color-warning);">${u.points}</div><div style="font-size:var(--font-xs);color:var(--color-text-secondary);">积分</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px;">
+        <div class="card" style="text-align:center;padding:14px;cursor:pointer;" onclick="Router.navigate('my_needs')">
+          <div style="font-size:10px;color:var(--color-text-secondary);">发布的需求</div><div style="font-size:24px;font-weight:700;color:var(--color-warning);">${myN}</div>
+        </div>
+        <div class="card" style="text-align:center;padding:14px;cursor:pointer;" onclick="Router.navigate('my_offers')">
+          <div style="font-size:10px;color:var(--color-text-secondary);">接单记录</div><div style="font-size:24px;font-weight:700;color:var(--color-primary);">${myO}</div>
+        </div>
+        <div class="card" style="text-align:center;padding:14px;cursor:pointer;grid-column:span 2;${activeC>0?'border:2px solid var(--color-primary);':''}" onclick="Router.navigate('my_cases')">
+          <div style="font-size:10px;color:var(--color-text-secondary);">${activeC>0?'⏳ ':''}参与的个案 / 进行中</div><div style="font-size:24px;font-weight:700;color:${activeC>0?'var(--color-primary)':'var(--color-text-secondary)'};">${myC} / ${activeC}</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+        <div class="card" onclick="Router.navigate('my_needs')" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <span style="font-size:20px;">📋</span><span style="flex:1;font-size:var(--font-base);">我的需求</span><span style="font-size:var(--font-xs);color:var(--color-text-secondary);">${myN}条</span><span style="color:var(--color-text-tertiary);font-size:20px;">›</span>
+        </div>
+        <div class="card" onclick="Router.navigate('my_offers')" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <span style="font-size:20px;">🤝</span><span style="flex:1;font-size:var(--font-base);">我的接单</span><span style="font-size:var(--font-xs);color:var(--color-text-secondary);">${myO}次</span><span style="color:var(--color-text-tertiary);font-size:20px;">›</span>
+        </div>
+        <div class="card" onclick="Router.navigate('points')" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <span style="font-size:20px;">⭐</span><span style="flex:1;font-size:var(--font-base);">积分中心</span><span style="font-size:var(--font-xs);color:var(--color-text-secondary);">${u.points}分</span><span style="color:var(--color-text-tertiary);font-size:20px;">›</span>
+        </div>
+        <div class="card" onclick="Router.navigate('ranking')" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <span style="font-size:20px;">🏆</span><span style="flex:1;font-size:var(--font-base);">排行总榜</span><span style="color:var(--color-text-tertiary);font-size:20px;">›</span>
+        </div>
+        <div class="card" onclick="Router.navigate('profile')" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <span style="font-size:20px;">👤</span><span style="flex:1;font-size:var(--font-base);">个人资料</span><span style="color:var(--color-text-tertiary);font-size:20px;">›</span>
+        </div>
+      </div>
+      <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="toggleElderly()" style="width:100%;">${AppState.isElderly?'关闭':'开启'}老年模式</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--color-danger);width:100%;" onclick="AppState.logout()">退出登录</button>
+      </div>
+    </div>`;
+  },
+
+  renderPublish(params){
+    params=params||{};UI.setNav('发布需求',true);
+    $('#fabPublish').style.display='none';$('#fabSos').style.display='none';
+    const u=AppState.currentUser;
+    const defAddr=(u.community_name||'')+(u.building?' '+u.building+'栋':'')+(u.unit?u.unit+'单元':'')+(u.room||'');
+    const c=$('#content');
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + var(--bottom-safe) + 20px);">
+      <div class="input-group"><label class="input-label">分类</label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;" id="pubCategory">${NEED_CATEGORIES.map(c=>`<div class="filter-chip" data-cat="${c}" onclick="UI._selectCat('${c}')">${NEED_CATEGORY_ICONS[c]} ${c}</div>`).join('')}</div>
+        <input type="hidden" id="pubCat" value="${params.category||''}">
+      </div>
+      <div class="input-group"><label class="input-label" style="display:flex;align-items:center;gap:8px;"><span>标题</span><span class="voice-btn" onclick="startVoice('pubTitle','标题')" title="语音输入">🎤</span></label><input class="input-field" id="pubTitle" placeholder="简要描述您的需求（至少5个字）" maxlength="50"></div>
+      <div class="input-group"><label class="input-label" style="display:flex;align-items:center;gap:8px;"><span>详细描述</span><span class="voice-btn" onclick="startVoice('pubDesc','描述')" title="语音输入">🎤</span></label><textarea class="input-field" id="pubDesc" placeholder="请详细描述您的需求（至少10个字）" maxlength="500"></textarea></div>
+      ${defAddr?`<div class="input-group"><label class="input-label">📍 服务地址（自动填充）</label><div style="padding:10px 14px;background:var(--color-bg);border-radius:var(--radius-sm);font-size:var(--font-sm);color:var(--color-text-secondary);">${defAddr}</div></div>`:''}
+      <button class="btn btn-primary btn-lg" id="pubSubmit" onclick="doPublish('${defAddr}')">发布需求</button>
+    </div>`;
+    if(params.category){UI._selectCat(params.category);}
+  },
+  _selectedCat:'',
+  _selectCat(cat){
+    UI._selectedCat=cat===UI._selectedCat?'':cat;
+    document.getElementById('pubCat').value=UI._selectedCat;
+    document.querySelectorAll('#pubCategory .filter-chip').forEach(c=>c.classList.toggle('active',c.dataset.cat===UI._selectedCat));
+  },
+
+  renderNeedDetail(needId){
+    const need=DataStore.getNeed(needId);
+    if(!need){showToast('需求不存在','error');Router.back();return;}
+    const pub=DataStore.getUser(need.publisher_id);
+    const helper=need.claimed_by?DataStore.getUser(need.claimed_by):null;
+    const u=AppState.currentUser;
+    const isPublisher=u&&u.id===need.publisher_id;
+    const isClaimer=u&&u.id===need.claimed_by;
+    const isHelper=u&&(u.role==='H'||u.role==='V'||u.role==='W');
+    UI.setNav('需求详情',true);
+    const c=$('#content');
+    let actionBtns='';
+    if(isPublisher&&need.status==='PUBLISHED')actionBtns+=`<button class="btn btn-danger btn-sm" onclick="doCancelNeed('${need.id}')">取消需求</button>`;
+    if(isPublisher&&need.status==='PENDING_CONFIRM')actionBtns+=`<button class="btn btn-primary btn-sm" onclick="doConfirmComplete('${need.id}')">确认完成</button>`;
+    if(isPublisher&&need.status==='COMPLETED')actionBtns+=`<button class="btn btn-primary btn-sm" onclick="doRate('${need.id}')">去评价</button>`;
+    if(isHelper&&!isPublisher&&need.status==='PUBLISHED')actionBtns+=`<button class="btn btn-primary btn-sm" onclick="doClaim('${need.id}')">我要帮忙</button>`;
+    if(isClaimer&&need.status==='CLAIMED')actionBtns+=`<button class="btn btn-primary btn-sm" onclick="doSubmitCompletion('${need.id}')">提交完成</button><button class="btn btn-outline btn-sm" onclick="doTransfer('${need.id}')" style="margin-left:8px;">转单</button>`;
+    if(!u)actionBtns='<div style="font-size:var(--font-sm);color:var(--color-text-secondary);">请先登录后操作</div>';
+    if(need.status==='CANCELLED'&&isPublisher)actionBtns+=`<button class="btn btn-outline btn-sm" onclick="doRepublish('${need.id}')">重新发布</button>`;
+    const statusSteps=[{k:'PUBLISHED',l:'发布'},{k:'CLAIMED',l:'接单'},{k:'PENDING_CONFIRM',l:'完成'},{k:'COMPLETED',l:'确认'},{k:'RATED',l:'评价'}];
+    const finStatuses=['CANCELLED','CLOSED'];
+    const isEnd=finStatuses.includes(need.status)||need.status==='RATED';
+    const currentIdx=statusSteps.findIndex(s=>s.k===need.status);
+    let statusHtml='';
+    if(!isEnd&&currentIdx>=0){
+      const pct=(currentIdx/(statusSteps.length-1))*100;
+      statusHtml=`<div class="status-bar-step"><div class="status-step-line"></div><div class="status-step-fill" style="width:${pct}%;"></div>${statusSteps.map((s,i)=>{let cls='';if(i<currentIdx)cls='done';else if(i===currentIdx)cls='current';return`<div class="status-step-dot ${cls}">${i<currentIdx?'✓':i+1}</div>`;}).join('')}</div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--color-text-tertiary);margin-top:-8px;">${statusSteps.map(s=>`<span>${s.l}</span>`).join('')}</div>`;
+    }
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + 20px);">
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span class="tag" style="background:${NEED_CATEGORY_COLORS[need.category]}15;color:${NEED_CATEGORY_COLORS[need.category]};font-size:13px;">${NEED_CATEGORY_ICONS[need.category]} ${need.category}</span>${UI.statusTag(need.status)}</div>
+        <div class="card-title">${need.title}</div><div class="card-desc" style="-webkit-line-clamp:unset;">${need.description}</div>
+        <div style="font-size:var(--font-sm);color:var(--color-text-secondary);margin-top:8px;">📍 ${need.address||'未指定地址'}</div>
+        ${need.preferred_time?`<div style="font-size:var(--font-sm);color:var(--color-text-secondary);">🕐 ${need.preferred_time}</div>`:''}
+        ${need.reward_points>0?`<div style="font-size:var(--font-sm);color:var(--color-warning);">⭐ 悬赏 +${need.reward_points}积分</div>`:''}
+      </div>
+      <div class="card"><div style="font-weight:600;margin-bottom:8px;">发布者</div><div class="card-user">${pub?`<div class="card-avatar" style="width:32px;height:32px;">${(pub.nickname||pub.name)[0]}</div><span>${pub.nickname||pub.name}</span>`:'未知用户'}${pub?UI.roleBadge(pub.role):''}</div></div>
+      ${helper?`<div class="card"><div style="font-weight:600;margin-bottom:8px;">接单人</div><div class="card-user"><div class="card-avatar" style="width:32px;height:32px;background:var(--color-success);">${(helper.nickname||helper.name)[0]}</div><span>${helper.nickname||helper.name}</span>${UI.roleBadge(helper.role)}</div></div>`:''}
+      ${statusHtml?`<div class="card">${statusHtml}</div>`:''}
+      ${need.rating?`<div class="card" style="text-align:center;"><div style="font-size:var(--font-md);font-weight:600;">${'★'.repeat(need.rating)}${'☆'.repeat(5-need.rating)}</div>${need.rating_comment?`<div style="font-size:var(--font-sm);color:var(--color-text-secondary);margin-top:4px;">${need.rating_comment}</div>`:''}</div>`:''}
+      ${actionBtns?`<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">${actionBtns}</div>`:''}
+      <div style="font-size:var(--font-xs);color:var(--color-text-tertiary);margin-top:12px;">发布时间：${fmtTime(new Date(need.created_at).getTime())}</div>
+    </div>`;
+  },
+
+  renderMyNeeds(){
+    UI.setNav('我的需求',true);
+    const u=AppState.currentUser;
+    const needs=DataStore.getNeeds({publisher_id:u.id});
+    const c=$('#content');
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + 20px);">
+      <div class="filter-bar" id="myNeedTabs"><div class="filter-chip active" data-tab="all">全部</div><div class="filter-chip" data-tab="PUBLISHED">已发布</div><div class="filter-chip" data-tab="CLAIMED">已接单</div><div class="filter-chip" data-tab="PENDING_CONFIRM">待确认</div><div class="filter-chip" data-tab="COMPLETED">已完成</div><div class="filter-chip" data-tab="RATED">已评价</div><div class="filter-chip" data-tab="CANCELLED">已取消</div></div>
+      <div id="myNeedsList"></div></div>`;
+    UI._myNeedTab='all';
+    UI._renderMyNeedsList();
+    document.querySelectorAll('#myNeedTabs .filter-chip').forEach(chip=>{chip.addEventListener('click',()=>{UI._myNeedTab=chip.dataset.tab;document.querySelectorAll('#myNeedTabs .filter-chip').forEach(c=>c.classList.remove('active'));chip.classList.add('active');UI._renderMyNeedsList();});});
+  },
+  _myNeedTab:'all',
+  _renderMyNeedsList(){
+    const u=AppState.currentUser;
+    let needs=DataStore.getNeeds({publisher_id:u.id});
+    if(UI._myNeedTab!=='all')needs=needs.filter(n=>n.status===UI._myNeedTab);
+    const container=$('#myNeedsList');if(!container)return;
+    if(needs.length===0){container.innerHTML=UI.renderEmpty('📋','暂无需求','您还没有相关需求');return;}
+    container.innerHTML=needs.map(n=>`<div class="card" onclick="Router.navigate('need_detail',{needId:'${n.id}'})"><div style="display:flex;justify-content:space-between;align-items:flex-start;"><span class="tag" style="background:${NEED_CATEGORY_COLORS[n.category]}15;color:${NEED_CATEGORY_COLORS[n.category]};">${NEED_CATEGORY_ICONS[n.category]} ${n.category}</span>${UI.statusTag(n.status)}</div><div class="card-title">${n.title}</div><div class="card-time">${fmtTime(new Date(n.created_at).getTime())}</div></div>`).join('');
+  },
+
+  renderMyOffers(){
+    UI.setNav('我的接单',true);
+    const u=AppState.currentUser;
+    const offers=DataStore.getOffers({helper_id:u.id});
+    const c=$('#content');
+    let html='<div style="padding:16px;padding-bottom:calc(16px + 20px);">';
+    if(offers.length===0){html+=UI.renderEmpty('🤝','暂无接单','您还没有接过单');}else{
+      offers.forEach(o=>{
+        const need=DataStore.getNeed(o.need_id);
+        if(!need)return;
+        html+=`<div class="card" onclick="Router.navigate('need_detail',{needId:'${need.id}'})"><div style="display:flex;justify-content:space-between;align-items:flex-start;"><span class="tag" style="background:${NEED_CATEGORY_COLORS[need.category]}15;color:${NEED_CATEGORY_COLORS[need.category]};">${NEED_CATEGORY_ICONS[need.category]} ${need.category}</span>${UI.statusTag(need.status)}</div><div class="card-title">${need.title}</div><div class="card-time">接单：${fmtTime(new Date(o.created_at).getTime())}</div></div>`;
+      });
+    }
+    html+='</div>';c.innerHTML=html;
+  },
+
+  renderNotifications(){
+    if(!AppState.isLoggedIn){Router.navigate('login');return;}
+    UI.setNav('通知中心',true);
+    const u=AppState.currentUser;
+    const notifs=DataStore.getNotifications({user_id:u.id});
+    const c=$('#content');
+    let html='<div style="padding:16px;padding-bottom:calc(16px + 20px);">';
+    if(notifs.length===0){html+=UI.renderEmpty('🔔','暂无通知');}else{
+      const important=notifs.filter(n=>n.is_important);
+      const normal=notifs.filter(n=>!n.is_important);
+      if(important.length>0){html+='<div class="section-title" style="color:var(--color-danger);">🚨 重要通知</div>';important.forEach(n=>html+=UI._renderNotifItem(n));}
+      if(normal.length>0){html+='<div class="section-title">全部通知</div>';normal.forEach(n=>html+=UI._renderNotifItem(n));}
+    }
+    html+='</div>';c.innerHTML=html;
+  },
+  _renderNotifItem(n){
+    const cls=n.is_read?'':'style="background:rgba(0,122,255,0.04);"';
+    const dot=n.is_read?'':'<span style="width:8px;height:8px;border-radius:50%;background:var(--color-danger);flex-shrink:0;"></span>';
+    const iconMap={need_new:'📋',need_claimed:'🤝',need_completed:'✅',need_cancelled:'❌',need_rated:'⭐',sos_alert:'🚨',sos_responded:'💪',case_dispatch:'📁',case_stage:'📂',audit_result:'📝',system:'📢'};
+    return`<div class="card" ${cls} onclick="onNotifClick('${n.id}')" style="display:flex;align-items:flex-start;gap:12px;padding:14px;">
+      <div style="font-size:24px;">${iconMap[n.type]||'🔔'}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">${dot}<span style="font-size:var(--font-sm);font-weight:600;color:var(--color-text-primary);">${n.title}</span></div>
+        <div style="font-size:var(--font-sm);color:var(--color-text-secondary);line-height:1.4;">${n.content}</div>
+        <div style="font-size:var(--font-xs);color:var(--color-text-tertiary);margin-top:4px;">${fmtRel(new Date(n.created_at).getTime())}</div>
+      </div>
+    </div>`;
+  },
+
+  renderProfile(){
+    UI.setNav('个人资料',true);
+    const u=AppState.currentUser;
+    const c=$('#content');
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + 20px);">
+      <div class="input-group"><label class="input-label">昵称</label><input class="input-field" id="profNick" value="${u.nickname||''}" maxlength="30"></div>
+      <div class="input-group"><label class="input-label">紧急联系人</label><input class="input-field" id="profContact" value="${u.emergency_contact||''}" maxlength="11"></div>
+      <div class="input-group"><label class="input-label">医疗备注</label><textarea class="input-field" id="profMedical" maxlength="200">${u.medical_notes||''}</textarea></div>
+      <button class="btn btn-primary btn-lg" onclick="saveProfile()">保存</button>
+    </div>`;
+  },
+
+  renderPoints(){
+    UI.setNav('积分中心',true);
+    const u=AppState.currentUser;
+    const c=$('#content');
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + 20px);">
+      <div class="card" style="text-align:center;padding:24px;">
+        <div style="font-size:var(--font-sm);color:var(--color-text-secondary);margin-bottom:4px;">我的积分</div>
+        <div style="font-size:48px;font-weight:700;color:var(--color-warning);">${u.points}</div>
+        ${u.helper_level>0?`<div style="font-size:var(--font-base);margin-top:4px;">${HELPER_LEVELS[u.helper_level]}达人</div>`:''}
+      </div>
+      <button class="btn btn-primary btn-sm" style="margin:12px 0;width:100%;" onclick="Router.navigate('ranking')">查看排行榜</button>
+    </div>`;
+  },
+
+  renderRanking(){
+    UI.setNav('排行榜',true);
+    const rankings=DataStore.getRankings('all');
+    const c=$('#content');
+    let html='<div style="padding:16px;padding-bottom:calc(16px + 20px);"><div class="filter-bar"><div class="filter-chip active">总榜</div></div>';
+    if(rankings.length===0){html+=UI.renderEmpty('🏆','暂无排名');}else{
+      rankings.forEach((r,i)=>{
+        const u=DataStore.getUser(r.user_id);
+        const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':`${i+1}`;
+        html+=`<div class="card" style="display:flex;align-items:center;gap:12px;"><div style="font-size:${i<3?'28px':'18px'};font-weight:700;width:36px;text-align:center;">${medal}</div><div class="card-avatar" style="width:36px;height:36px;font-size:14px;">${u?(u.nickname||u.name)[0]:'?'}</div><div style="flex:1;"><div style="font-weight:600;">${u?u.nickname||u.name:'未知'}${u?UI.roleBadge(u.role):''}</div><div style="font-size:var(--font-xs);color:var(--color-text-secondary);">完成${r.completed_count||0}次</div></div><div style="font-weight:700;color:var(--color-warning);">${r.points}分</div></div>`;
+      });
+    }
+    html+='</div>';c.innerHTML=html;
+  },
+
+  renderApplyHelper(){
+    UI.setNav('申请成为达人',true);
+    const c=$('#content');
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + 20px);"><div class="card" style="text-align:center;padding:24px;">
+      <div style="font-size:48px;margin-bottom:12px;">🎖️</div>
+      <div style="font-size:var(--font-md);font-weight:700;margin-bottom:8px;">成为互助达人</div>
+      <div style="font-size:var(--font-sm);color:var(--color-text-secondary);margin-bottom:16px;">帮助邻居，积累积分，升级等级</div>
+      ${AppState.currentUser.helper_status?`<div style="font-size:var(--font-sm);color:var(--color-warning);">审核状态：${AppState.currentUser.helper_status==='approved'?'已通过':AppState.currentUser.helper_status==='pending'?'审核中':'已驳回'}</div>`:`<button class="btn btn-primary" onclick="doApplyHelper()">提交申请</button>`}
+    </div></div>`;
+  },
+
+  renderApplyVolunteer(){
+    UI.setNav('申请成为志愿者',true);
+    const c=$('#content');
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + 20px);"><div class="card" style="text-align:center;padding:24px;">
+      <div style="font-size:48px;margin-bottom:12px;">💪</div>
+      <div style="font-size:var(--font-md);font-weight:700;margin-bottom:8px;">成为志愿者</div>
+      <div style="font-size:var(--font-sm);color:var(--color-text-secondary);margin-bottom:16px;">响应SOS，参与个案，服务社区</div>
+      ${AppState.currentUser.volunteer_status?`<div style="font-size:var(--font-sm);color:var(--color-warning);">审核状态：${AppState.currentUser.volunteer_status==='approved'?'已通过':AppState.currentUser.volunteer_status==='pending'?'审核中':'已驳回'}</div>`:`<button class="btn btn-primary" onclick="doApplyVolunteer()">提交申请</button>`}
+    </div></div>`;
+  },
+
+  renderMyCases(){
+    UI.setNav('我的个案',true);
+    if(!AppState.isLoggedIn||(AppState.userRole!=='V'&&AppState.userRole!=='W')){Router.back();return;}
+    const cvs=DataStore.getCaseVolunteers({volunteer_id:AppState.currentUser.id});
+    const c=$('#content');
+    let html='<div style="padding:16px;padding-bottom:calc(16px + 20px);">';
+    const allCases=DataStore.getCases({});
+    if(AppState.userRole==='W'){
+      html+=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span style="font-weight:700;font-size:var(--font-base);">📁 个案管理 · ${allCases.length}个</span>
+      </div>`;
+      if(allCases.length===0){html+=UI.renderEmpty('📁','暂无个案','可在后台将SOS升级为个案');}
+      else{
+        allCases.forEach(cs=>{
+          const cvs2=DataStore.getCaseVolunteers({case_id:cs.id});
+          const need=DataStore.getNeed(cs.need_id);
+          const statusColor={CREATED:'tag-gray',ASSESSING:'tag-yellow',PLANNING:'tag-blue',EXECUTING:'tag-green',PAUSED:'tag-gray',WRAPPING:'tag-yellow',CLOSING:'tag-blue',CLOSED:'tag-gray'};
+          html+=`<div class="card" onclick="Router.navigate('case_detail',{caseId:'${cs.id}'})">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+              <span class="tag ${statusColor[cs.status]||'tag-blue'}">${CASE_STATUS_MAP[cs.status]||cs.status}</span>
+              <span style="font-size:var(--font-xs);color:var(--color-text-secondary);">${cvs2.length}人参与</span>
+            </div>
+            <div class="card-title">${cs.title}</div>
+            <div class="card-desc" style="-webkit-line-clamp:2;">${cs.description||''}</div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap;">
+              ${cvs2.slice(0,4).map(cv=>{const v=DataStore.getUser(cv.volunteer_id);return v?`<span style="font-size:10px;background:var(--color-bg);padding:2px 8px;border-radius:10px;">${(v.nickname||v.name)[0]} ${v.nickname||v.name}</span>`:'';}).join('')}
+              ${cvs2.length>4?`<span style="font-size:10px;color:var(--color-text-secondary);">+${cvs2.length-4}人</span>`:''}
+            </div>
+            ${need?`<div style="font-size:var(--font-xs);color:var(--color-text-secondary);margin-top:4px;">关联：${need.title}</div>`:''}
+          </div>`;
+        });
+      }
+    }else{
+      if(cvs.length===0){html+=UI.renderEmpty('📁','暂无个案');}else{
+        cvs.forEach(cv=>{const cs=DataStore.getCase(cv.case_id);if(!cs)return;html+=`<div class="card" onclick="Router.navigate('case_detail',{caseId:'${cs.id}'})"><div style="display:flex;justify-content:space-between;"><span class="tag tag-primary">${CASE_STATUS_MAP[cs.status]||cs.status}</span><span>${cv.role_in_case||''}</span></div><div class="card-title">${cs.title}</div><div class="card-time">加入：${fmtTime(new Date(cv.joined_at).getTime())}</div></div>`;});
+      }
+    }
+    html+='</div>';c.innerHTML=html;
+  },
+
+  renderCaseDetail(caseId){
+    const cs=DataStore.getCase(caseId);if(!cs){showToast('个案不存在','error');Router.back();return;}
+    const need=DataStore.getNeed(cs.need_id);
+    const isSW=AppState.userRole==='W';
+    UI.setNav('个案详情',true);
+    const cvs=DataStore.getCaseVolunteers({case_id:caseId});
+    const c=$('#content');
+    let volsHtml=cvs.map(cv=>{const v=DataStore.getUser(cv.volunteer_id);return v?`<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><div class="card-avatar" style="width:28px;height:28px;">${(v.nickname||v.name)[0]}</div><span style="font-size:var(--font-sm);">${v.nickname||v.name}</span><span style="font-size:10px;color:var(--color-text-secondary);">${cv.role_in_case||''}</span></div>`:'';}).join('');
+    let adminBtns='';
+    if(AppState.userRole==='S'||isSW){
+      const nextStage={CREATED:'开始评估',ASSESSING:'进入计划',PLANNING:'开始执行',EXECUTING:'进入收尾',WRAPPING:'结案审核',CLOSING:'确认结案'};
+      if(nextStage[cs.status])adminBtns+=`<button class="btn btn-primary btn-sm" onclick="doAdvanceCaseFront('${cs.id}')">${nextStage[cs.status]}</button>`;
+      if(cs.status==='EXECUTING')adminBtns+=`<button class="btn btn-warning btn-sm" onclick="doPauseCaseFront('${cs.id}')" style="margin-left:6px;">暂停</button>`;
+      if(cs.status==='PAUSED')adminBtns+=`<button class="btn btn-primary btn-sm" onclick="doResumeCaseFront('${cs.id}')">恢复执行</button>`;
+      if(!['CLOSED','CANCELLED'].includes(cs.status))adminBtns+=`<button class="btn btn-outline btn-sm" onclick="doSWAddVolunteer('${cs.id}')" style="margin-left:6px;">+ 添加志愿者</button>`;
+    }
+    const stageFlow=['CREATED','ASSESSING','PLANNING','EXECUTING','WRAPPING','CLOSING','CLOSED'];
+    const idx=stageFlow.indexOf(cs.status);
+    let timeline='';
+    if(idx>=0&&cs.status!=='CLOSED'){
+      const pct=Math.max(0,(idx/(stageFlow.length-1))*100);
+      timeline=`<div class="card"><div style="font-weight:600;margin-bottom:10px;">📌 个案进度</div>
+        <div style="position:relative;padding:6px 0;">
+          <div style="position:absolute;top:16px;left:12px;right:12px;height:3px;background:var(--color-separator);"></div>
+          <div style="position:absolute;top:16px;left:12px;height:3px;background:var(--color-primary);width:${pct}%;"></div>
+          <div style="display:flex;justify-content:space-between;position:relative;z-index:2;">${stageFlow.slice(0,-1).map((s,i)=>{
+            let style='',txt=String(i+1);
+            if(i<idx){style='background:var(--color-success);color:#fff;';txt='✓';}
+            else if(i===idx){style='border:3px solid var(--color-primary);color:var(--color-primary);background:#fff;';}
+            else{style='border:3px solid var(--color-separator);color:var(--color-text-secondary);background:#fff;';}
+            return`<div style="text-align:center;flex:1;"><div style="width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;${style}">${txt}</div><div style="font-size:9px;color:var(--color-text-secondary);margin-top:3px;">${CASE_STATUS_MAP[s]||s}</div></div>`;
+          }).join('')}</div></div></div>`;
+    }
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + 20px);">
+      <div class="card"><span class="tag tag-primary">${CASE_STATUS_MAP[cs.status]||cs.status}</span><div class="card-title">${cs.title}</div><div class="card-desc" style="-webkit-line-clamp:unset;white-space:pre-wrap;">${cs.description}</div></div>
+      ${timeline}
+      ${volsHtml?`<div class="card"><div style="font-weight:600;margin-bottom:8px;">参与志愿者</div>${volsHtml}</div>`:'<div class="card" style="color:var(--color-text-secondary);text-align:center;">暂无志愿者参与</div>'}
+      ${need?`<div class="card"><div style="font-weight:600;margin-bottom:8px;">关联需求</div><div style="font-size:var(--font-sm);color:var(--color-primary);cursor:pointer;" onclick="Router.navigate('need_detail',{needId:'${need.id}'})">${NEED_CATEGORY_ICONS[need.category]||'📌'} ${need.title} →</div></div>`:''}
+      ${adminBtns?`<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;">${adminBtns}</div>`:''}
+      <div style="font-size:var(--font-xs);color:var(--color-text-tertiary);margin-top:12px;">创建：${fmtTime(new Date(cs.created_at).getTime())}${cs.started_at?` · 启动：${fmtTime(new Date(cs.started_at).getTime())}`:''}${cs.closed_at?` · 结案：${fmtTime(new Date(cs.closed_at).getTime())}`:''}</div>
+    </div>`;
+  },
+
+  renderSOSRespond(needId){
+    const need=DataStore.getNeed(needId);if(!need){Router.back();return;}
+    UI.setNav('SOS响应',true);
+    const pub=DataStore.getUser(need.publisher_id);
+    const c=$('#content');
+    c.innerHTML=`<div style="padding:16px;padding-bottom:calc(16px + 20px);">
+      <div class="card" style="border:2px solid var(--color-danger);text-align:center;padding:24px;">
+        <div style="font-size:48px;margin-bottom:8px;">🚨</div>
+        <div style="font-size:var(--font-lg);font-weight:700;color:var(--color-danger);">SOS紧急求助</div>
+        <div style="font-size:var(--font-base);margin-top:8px;">${need.title}</div>
+        <div style="font-size:var(--font-sm);color:var(--color-text-secondary);margin-top:4px;">${need.description}</div>
+      </div>
+      <div class="card"><div style="font-weight:600;">求助人</div><div>${pub?pub.nickname||pub.name:'未知'}</div><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">${need.address||''}</div>${pub&&pub.medical_notes?`<div style="font-size:var(--font-sm);color:var(--color-danger);">⚠️ ${pub.medical_notes}</div>`:''}</div>
+      ${need.status==='WAITING'||!need.claimed_by?`<button class="btn btn-danger btn-lg" style="width:100%;margin-top:16px;" onclick="doRespondSOS('${need.id}')">响应SOS求助</button>`:`<div style="text-align:center;padding:16px;color:var(--color-success);">已有志愿者响应</div>`}
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn btn-outline btn-sm" style="flex:1;" onclick="window.open('tel:120')">📞 120</button>
+        <button class="btn btn-outline btn-sm" style="flex:1;" onclick="window.open('tel:110')">📞 110</button>
+        <button class="btn btn-outline btn-sm" style="flex:1;" onclick="window.open('tel:119')">📞 119</button>
+      </div>
+    </div>`;
+  },
+
+  _renderAdminSidebar(){
+    const menus=[{id:'dashboard',icon:'📊',label:'仪表盘',page:'admin_dashboard'},{id:'needs',icon:'📋',label:'需求管理',page:'admin_needs'},{id:'sos',icon:'🚨',label:'SOS监控',page:'admin_sos'},{id:'cases',icon:'📁',label:'个案管理',page:'admin_cases'},{id:'users',icon:'👤',label:'用户管理',page:'admin_users'},{id:'audit',icon:'✅',label:'审核中心',page:'admin_audit'},{id:'stats',icon:'📈',label:'统计看板',page:'admin_stats'},{id:'notifications',icon:'📢',label:'通知管理',page:'admin_notifications'},{id:'logs',icon:'📝',label:'日志审计',page:'admin_logs'},{id:'config',icon:'⚙️',label:'系统配置',page:'admin_config'}];
+    return menus.map(m=>`<div class="admin-menu-item" data-page="${m.page}" onclick="Router.navigate('${m.page}')" style="padding:12px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;border-radius:var(--radius-sm);transition:background var(--dur-fast);"><span>${m.icon}</span><span style="font-size:var(--font-sm);">${m.label}</span></div>`).join('');
+  },
+
+  renderAdminDashboard(){
+    UI.setNav('后台仪表盘',false,AppState.isLoggedIn?'返回前台':null,()=>{Router.navigate('home');});
+    const needs=DataStore.getNeeds({});
+    const activeSOS=needs.filter(n=>n.type==='sos'&&n.status==='WAITING').length;
+    const pending=needs.filter(n=>n.status==='PUBLISHED'||n.status==='CLAIMED').length;
+    const completedToday=needs.filter(n=>n.status==='RATED').length;
+    const c=$('#content');
+    c.innerHTML=`<div style="display:flex;height:100%;"><div style="width:180px;background:var(--color-card);border-right:1px solid var(--color-separator);padding:8px;overflow-y:auto;flex-shrink:0;">${UI._renderAdminSidebar()}</div><div style="flex:1;padding:16px;overflow-y:auto;"><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px;">
+      <div class="card" style="text-align:center;"><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">总需求</div><div style="font-size:32px;font-weight:700;color:var(--color-primary);">${needs.length}</div></div>
+      <div class="card" style="text-align:center;"><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">待处理</div><div style="font-size:32px;font-weight:700;color:var(--color-warning);">${pending}</div></div>
+      <div class="card" style="text-align:center;"><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">SOS活跃</div><div style="font-size:32px;font-weight:700;color:var(--color-danger);">${activeSOS}</div></div>
+      <div class="card" style="text-align:center;"><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">已完成</div><div style="font-size:32px;font-weight:700;color:var(--color-success);">${completedToday}</div></div>
+    </div></div></div>`;
+  },
+
+  renderAdminNeeds(){
+    UI.setNav('需求管理',false,AppState.isLoggedIn?'返回前台':null,()=>{Router.navigate('home');});
+    const needs=DataStore.getNeeds({});
+    const c=$('#content');
+    let rows=needs.map(n=>{const pub=DataStore.getUser(n.publisher_id);return`<tr style="border-bottom:1px solid var(--color-separator);"><td style="padding:8px;font-size:var(--font-xs);">${n.title}</td><td style="padding:8px;font-size:var(--font-xs);">${pub?pub.nickname:'?'}</td><td style="padding:8px;">${UI.statusTag(n.status)}</td><td style="padding:8px;font-size:var(--font-xs);">${fmtTime(new Date(n.created_at).getTime())}</td><td style="padding:8px;"><button class="btn btn-outline btn-sm" onclick="Router.navigate('need_detail',{needId:'${n.id}'})">查看</button>${n.status!=='CLOSED'&&n.status!=='RATED'&&n.status!=='CANCELLED'?`<button class="btn btn-danger btn-sm" onclick="doForceClose('${n.id}')" style="margin-left:4px;">关闭</button>`:''}</td></tr>`;}).join('');
+    c.innerHTML=`<div style="display:flex;height:100%;"><div style="width:180px;background:var(--color-card);border-right:1px solid var(--color-separator);padding:8px;overflow-y:auto;flex-shrink:0;">${UI._renderAdminSidebar()}</div><div style="flex:1;padding:16px;overflow-y:auto;"><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:var(--color-bg);"><th style="padding:8px;text-align:left;font-size:var(--font-xs);">标题</th><th style="padding:8px;text-align:left;font-size:var(--font-xs);">发布者</th><th style="padding:8px;text-align:left;font-size:var(--font-xs);">状态</th><th style="padding:8px;text-align:left;font-size:var(--font-xs);">时间</th><th style="padding:8px;text-align:left;font-size:var(--font-xs);">操作</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  },
+
+  renderAdminSOS(){
+    UI.setNav('SOS监控',false,AppState.isLoggedIn?'返回前台':null,()=>{Router.navigate('home');});
+    const sosNeeds=DataStore.getNeeds({type:'sos'});
+    const c=$('#content');
+    let html='<div style="display:flex;height:100%;"><div style="width:180px;background:var(--color-card);border-right:1px solid var(--color-separator);padding:8px;overflow-y:auto;flex-shrink:0;">'+UI._renderAdminSidebar()+'</div><div style="flex:1;padding:16px;overflow-y:auto;">';
+    if(sosNeeds.length===0){html+=UI.renderEmpty('🚨','暂无SOS');}else{sosNeeds.forEach(n=>{const pub=DataStore.getUser(n.publisher_id);html+=`<div class="card" style="border-left:3px solid var(--color-danger);"><div style="display:flex;justify-content:space-between;"><span class="tag tag-danger">SOS</span>${UI.statusTag(n.status||'WAITING')}</div><div class="card-title">${n.title}</div><div>${pub?pub.nickname||pub.name:'?'} · ${n.address||''}</div>${pub&&pub.medical_notes?`<div style="font-size:var(--font-xs);color:var(--color-danger);">⚠️ ${pub.medical_notes}</div>`:''}<div style="margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="doUpgradeSOS('${n.id}')">升级为个案</button></div></div>`;});}
+    html+='</div></div>';c.innerHTML=html;
+  },
+
+  renderAdminCases(){
+    UI.setNav('个案管理',false,AppState.isLoggedIn?'返回前台':null,()=>{Router.navigate('home');});
+    const cases=DataStore.getCases({});
+    const c=$('#content');
+    let rows=cases.map(cs=>`<div class="card" onclick="Router.navigate('case_detail',{caseId:'${cs.id}'})"><span class="tag tag-primary">${CASE_STATUS_MAP[cs.status]||cs.status}</span><div class="card-title">${cs.title}</div><div class="card-time">${fmtTime(new Date(cs.created_at).getTime())}</div></div>`).join('');
+    if(!rows)rows=UI.renderEmpty('📁','暂无个案');
+    c.innerHTML=`<div style="display:flex;height:100%;"><div style="width:180px;background:var(--color-card);border-right:1px solid var(--color-separator);padding:8px;overflow-y:auto;flex-shrink:0;">${UI._renderAdminSidebar()}</div><div style="flex:1;padding:16px;overflow-y:auto;">${rows}</div></div>`;
+  },
+
+  renderAdminUsers(){
+    UI.setNav('用户管理',false,AppState.isLoggedIn?'返回前台':null,()=>{Router.navigate('home');});
+    const users=DataStore.getUsers({});
+    const c=$('#content');
+    let rows=users.map(u=>`<tr style="border-bottom:1px solid var(--color-separator);"><td style="padding:8px;font-size:var(--font-xs);">${u.nickname||u.name}</td><td>${UI.roleBadge(u.role)}</td><td style="padding:8px;font-size:var(--font-xs);">${u.points}分</td><td style="padding:8px;"><button class="btn btn-sm ${u.status==='frozen'?'btn-primary':'btn-danger'}" onclick="doToggleFreeze('${u.id}')">${u.status==='frozen'?'解冻':'冻结'}</button></td></tr>`).join('');
+    c.innerHTML=`<div style="display:flex;height:100%;"><div style="width:180px;background:var(--color-card);border-right:1px solid var(--color-separator);padding:8px;overflow-y:auto;flex-shrink:0;">${UI._renderAdminSidebar()}</div><div style="flex:1;padding:16px;overflow-y:auto;"><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:var(--color-bg);"><th style="padding:8px;text-align:left;font-size:var(--font-xs);">昵称</th><th style="padding:8px;text-align:left;font-size:var(--font-xs);">角色</th><th style="padding:8px;text-align:left;font-size:var(--font-xs);">积分</th><th style="padding:8px;text-align:left;font-size:var(--font-xs);">操作</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  },
+
+  renderAdminAudit(){
+    UI.setNav('审核中心',false,AppState.isLoggedIn?'返回前台':null,()=>{Router.navigate('home');});
+    const pendingHelpers=DataStore.getUsers({status:'active'}).filter(u=>u.helper_status==='pending');
+    const pendingVolunteers=DataStore.getUsers({status:'active'}).filter(u=>u.volunteer_status==='pending');
+    const c=$('#content');
+    let html='';
+    if(pendingHelpers.length>0){html+='<div class="section-title">达人申请</div>';pendingHelpers.forEach(u=>{html+=`<div class="card"><div style="font-weight:600;">${u.nickname||u.name}</div><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">手机：${u.phone}</div><div style="margin-top:8px;display:flex;gap:8px;"><button class="btn btn-primary btn-sm" onclick="doAudit('${u.id}','helper','approve')">通过</button><button class="btn btn-danger btn-sm" onclick="doAudit('${u.id}','helper','reject')">驳回</button></div></div>`;});}
+    if(pendingVolunteers.length>0){html+='<div class="section-title">志愿者申请</div>';pendingVolunteers.forEach(u=>{html+=`<div class="card"><div style="font-weight:600;">${u.nickname||u.name}</div><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">手机：${u.phone}</div><div style="margin-top:8px;display:flex;gap:8px;"><button class="btn btn-primary btn-sm" onclick="doAudit('${u.id}','volunteer','approve')">通过</button><button class="btn btn-danger btn-sm" onclick="doAudit('${u.id}','volunteer','reject')">驳回</button></div></div>`;});}
+    if(!html)html=UI.renderEmpty('✅','暂无待审核项目');
+    c.innerHTML=`<div style="display:flex;height:100%;"><div style="width:180px;background:var(--color-card);border-right:1px solid var(--color-separator);padding:8px;overflow-y:auto;flex-shrink:0;">${UI._renderAdminSidebar()}</div><div style="flex:1;padding:16px;overflow-y:auto;">${html}</div></div>`;
+  },
+
+  renderAdminLogs(){
+    UI.setNav('日志审计',false,AppState.isLoggedIn?'返回前台':null,()=>{Router.navigate('home');});
+    const logs=DataStore.getLogs({}).slice(0,50);
+    const c=$('#content');
+    let rows=logs.map(l=>`<tr style="border-bottom:1px solid var(--color-separator);"><td style="padding:6px;font-size:var(--font-xs);">${l.user_name||'系统'}</td><td style="padding:6px;font-size:var(--font-xs);">${l.action}</td><td style="padding:6px;font-size:var(--font-xs);">${l.target_type||''}</td><td style="padding:6px;font-size:var(--font-xs);">${l.old_status||'-'}→${l.new_status||'-'}</td><td style="padding:6px;font-size:var(--font-xs);">${fmtTime(new Date(l.created_at).getTime())}</td></tr>`).join('');
+    c.innerHTML=`<div style="display:flex;height:100%;"><div style="width:180px;background:var(--color-card);border-right:1px solid var(--color-separator);padding:8px;overflow-y:auto;flex-shrink:0;">${UI._renderAdminSidebar()}</div><div style="flex:1;padding:16px;overflow-y:auto;"><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:var(--color-bg);"><th style="padding:6px;text-align:left;font-size:var(--font-xs);">操作人</th><th style="padding:6px;text-align:left;font-size:var(--font-xs);">操作</th><th style="padding:6px;text-align:left;font-size:var(--font-xs);">目标</th><th style="padding:6px;text-align:left;font-size:var(--font-xs);">状态变更</th><th style="padding:6px;text-align:left;font-size:var(--font-xs);">时间</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  },
+
+  renderAdminConfig(){
+    UI.setNav('系统配置',false,AppState.isLoggedIn?'返回前台':null,()=>{Router.navigate('home');});
+    const configs=DataStore._cache.configs||[];
+    const c=$('#content');
+    let html='<div class="card" style="margin-bottom:12px;"><div class="input-group"><label class="input-label">自动确认超时(秒,MVP演示)</label><input class="input-field" id="cfgAuto" type="number" value="'+(DataStore.getConfig('auto_confirm_seconds')||30)+'"></div><button class="btn btn-primary btn-sm" onclick="saveAdminConfig()">保存</button></div>';
+    html+='<div style="font-size:var(--font-xs);color:var(--color-text-tertiary);margin-top:12px;">当前配置：</div>';
+    configs.forEach(c=>{html+=`<div style="font-size:var(--font-xs);padding:4px 0;">${c.key}: ${JSON.stringify(c.value)}</div>`;});
+    c.innerHTML=`<div style="display:flex;height:100%;"><div style="width:180px;background:var(--color-card);border-right:1px solid var(--color-separator);padding:8px;overflow-y:auto;flex-shrink:0;">${UI._renderAdminSidebar()}</div><div style="flex:1;padding:16px;overflow-y:auto;">${html}</div></div>`;
+  },
+
+  renderAdminStats(){
+    UI.setNav('统计看板',false,AppState.isLoggedIn?'返回前台':null,()=>{Router.navigate('home');});
+    const needs=DataStore.getNeeds({});
+    const total=needs.length;
+    const completed=needs.filter(n=>n.status==='RATED'||n.status==='COMPLETED').length;
+    const rate=total>0?Math.round(completed/total*100):0;
+    const users=DataStore.getUsers({}).length;
+    const helpers=DataStore.getUsers({role:'H'}).length;
+    const volunteers=DataStore.getUsers({role:'V'}).length;
+    const c=$('#content');
+    c.innerHTML=`<div style="display:flex;height:100%;"><div style="width:180px;background:var(--color-card);border-right:1px solid var(--color-separator);padding:8px;overflow-y:auto;flex-shrink:0;">${UI._renderAdminSidebar()}</div><div style="flex:1;padding:16px;overflow-y:auto;">
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">
+        <div class="card" style="text-align:center;"><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">需求完成率</div><div style="font-size:48px;font-weight:700;color:var(--color-success);">${rate}%</div><div style="font-size:var(--font-xs);color:var(--color-text-tertiary);">${completed}/${total}</div></div>
+        <div class="card" style="text-align:center;"><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">社区用户</div><div style="font-size:48px;font-weight:700;color:var(--color-primary);">${users}</div><div style="font-size:var(--font-xs);color:var(--color-text-tertiary);">达人${helpers} · 志愿者${volunteers}</div></div>
+        <div class="card" style="text-align:center;"><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">达人接单</div><div style="font-size:48px;font-weight:700;color:var(--color-warning);">${DataStore.getOffers({}).length}</div></div>
+        <div class="card" style="text-align:center;"><div style="font-size:var(--font-sm);color:var(--color-text-secondary);">个案处理</div><div style="font-size:48px;font-weight:700;color:var(--color-primary);">${DataStore.getCases({}).length}</div></div>
+      </div>
+      <div class="section-title">按分类统计</div>
+      ${NEED_CATEGORIES.map(cat=>{const cnt=needs.filter(n=>n.category===cat).length;const barW=total>0?Math.round(cnt/total*100):0;return`<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:var(--font-xs);margin-bottom:2px;"><span>${NEED_CATEGORY_ICONS[cat]} ${cat}</span><span>${cnt}</span></div><div style="height:8px;background:var(--color-separator);border-radius:4px;overflow:hidden;"><div style="height:100%;width:${barW}%;background:${NEED_CATEGORY_COLORS[cat]};border-radius:4px;transition:width var(--dur-slow);"></div></div></div>`;}).join('')}
+    </div></div>`;
+  },
+
+  renderAdminNotifications(){
+    UI.setNav('通知管理',false,AppState.isLoggedIn?'返回前台':null,()=>{Router.navigate('home');});
+    const c=$('#content');
+    c.innerHTML=`<div style="display:flex;height:100%;"><div style="width:180px;background:var(--color-card);border-right:1px solid var(--color-separator);padding:8px;overflow-y:auto;flex-shrink:0;">${UI._renderAdminSidebar()}</div><div style="flex:1;padding:16px;overflow-y:auto;">
+      <div class="card"><div class="input-group"><label class="input-label">通知标题</label><input class="input-field" id="adminNotifTitle" placeholder="通知标题" maxlength="50"></div>
+      <div class="input-group"><label class="input-label">通知内容</label><textarea class="input-field" id="adminNotifContent" placeholder="通知内容" maxlength="200"></textarea></div>
+      <button class="btn btn-primary" onclick="doAdminNotify()">发送系统通知</button></div></div></div>`;
+  },
+
+  _placeholder(){return'';},
+};
+
+function doLogin(phone){
+  if(!phone||phone.length!==11){showToast('请输入正确的11位手机号','error');return;}
+  let user=DataStore.getUserByPhone(phone);
+  if(!user){
+    user={id:uuid(),name:'新用户',nickname:'新居民',phone:phone,avatar:'',role:'R',community_id:'c001',community_name:'阳光社区',building:'',unit:'',room:'',age:0,points:0,helper_level:0,helper_status:null,volunteer_status:null,emergency_contact:'',medical_notes:'',accessibility_mode:false,status:'active',created_at:ts()};
+    DataStore.saveUser(user);
+  }
+  if(user.status==='frozen'){showToast('该账号已被冻结','error');return;}
+  if(user.role==='S'){showToast('工作人员请使用【后台管理系统】登录','warning');return;}
+  AppState.setCurrentUser(user);
+  LogSystem.record('user_login','user',user.id,{phone:phone},null,'active');
+  Router._currentPage=null;$('#tabbar').innerHTML=UI._renderTabBarHTML();Router.switchTab('home');
+  showToast('欢迎回来，'+(user.nickname||user.name));
+}
+
+function doPublish(defAddr){
+  const u=AppState.currentUser;if(!u){showToast('请先登录','error');return;}
+  const cat=document.getElementById('pubCat').value;
+  const title=(document.getElementById('pubTitle').value||'').trim();
+  const desc=(document.getElementById('pubDesc').value||'').trim();
+  const addr=defAddr||'';
+  if(!cat){showToast('请选择分类','error');return;}
+  if(title.length<5){showToast('标题至少5个字','error');return;}
+  if(desc.length<10){showToast('描述至少10个字','error');return;}
+  const need={id:uuid(),publisher_id:u.id,type:'normal',category:cat,title,description:desc,address:addr,urgent_level:0,reward_points:0,images:[],preferred_time:'',status:'PUBLISHED',claimed_by:null,case_id:null,completed_at:null,cancel_reason:'',rating:null,rating_comment:'',is_anomaly:false,anomaly_reason:'',created_at:ts(),updated_at:ts()};
+  DataStore.saveNeed(need);
+  LogSystem.record('create_need','need',need.id,{title},null,need.status);
+  NotificationSystem.notifyRole('H','need_new','有新的需求',title,'need',need.id,false);
+  NotificationSystem.notifyRole('W','need_new','有新的需求',title,'need',need.id,false);
+  showToast('需求发布成功','success');
+  Router.back();
+}
+
+function doClaim(needId){
+  const u=AppState.currentUser;if(!u){showToast('请先登录','error');return;}
+  if(u.role!=='H'&&u.role!=='V'&&u.role!=='W'){showToast('只有达人/志愿者/社工可以接单','error');return;}
+  const need=DataStore.getNeed(needId);if(!need){showToast('需求不存在','error');return;}
+  if(need.status!=='PUBLISHED'){showToast('该需求已被接单或已关闭','warning');return;}
+  if(need.publisher_id===u.id){showToast('不能认领自己发布的需求','warning');return;}
+  showModal({title:'确认接单',content:'确认要帮助这位邻居吗？',center:true,buttons:[{label:'确认',type:'btn-primary',onClick:()=>{
+    const oldStatus=need.status;
+    need.status='CLAIMED';need.claimed_by=u.id;need.updated_at=ts();
+    DataStore.saveNeed(need);
+    const offer={id:uuid(),need_id:needId,helper_id:u.id,status:'ACCEPTED',claim_reason:'',completion_note:'',completion_images:[],started_at:null,completed_at:null,transfer_reason:'',transfer_to:null,created_at:ts(),updated_at:ts()};
+    DataStore.saveOffer(offer);
+    LogSystem.record('claim_need','need',needId,{helper:u.id},oldStatus,need.status);
+    NotificationSystem.notify(need.publisher_id,'need_claimed','有人接单了',`${u.nickname||u.name}已认领您的需求「${need.title}」`,'need',needId,false);
+    showToast('接单成功','success');Router.refresh();
+  }},{label:'取消',type:'btn-ghost'}]});
+}
+
+function doSubmitCompletion(needId){
+  const need=DataStore.getNeed(needId);if(!need||need.status!=='CLAIMED'){showToast('状态异常','error');return;}
+  showModal({title:'提交完成',content:'确认已完成该需求的服务吗？',center:true,buttons:[{label:'确认提交',type:'btn-primary',onClick:()=>{
+    const oldStatus=need.status;
+    need.status='PENDING_CONFIRM';need.updated_at=ts();
+    DataStore.saveNeed(need);
+    const offers=DataStore.getOffers({need_id:needId});
+    if(offers.length>0){const o=offers[0];o.status='SUBMITTED';o.completed_at=ts();DataStore.saveOffer(o);}
+    LogSystem.record('submit_completion','need',needId,{},oldStatus,need.status);
+    NotificationSystem.notify(need.publisher_id,'need_completed','请确认完成',`互助达人已提交完成「${need.title}」，请确认`,'need',needId,false);
+    const autoSecs=DataStore.getConfig('auto_confirm_seconds')||30;
+    setTimeout(()=>{
+      const n=DataStore.getNeed(needId);
+      if(n&&n.status==='PENDING_CONFIRM'){doConfirmComplete(needId,true);}
+    },autoSecs*1000);
+    showToast('提交成功，等待确认','success');Router.refresh();
+  }},{label:'取消',type:'btn-ghost'}]});
+}
+
+function doConfirmComplete(needId,isAuto){
+  const need=DataStore.getNeed(needId);if(!need||need.status!=='PENDING_CONFIRM')return;
+  const oldStatus=need.status;
+  need.status='COMPLETED';need.completed_at=ts();need.updated_at=ts();
+  DataStore.saveNeed(need);
+  const offers=DataStore.getOffers({need_id:needId});
+  if(offers.length>0){const o=offers[0];o.status='COMPLETED';DataStore.saveOffer(o);}
+  LogSystem.record('confirm_complete','need',needId,{auto:!!isAuto},oldStatus,need.status);
+  if(need.claimed_by){
+    const ptsConfig=DataStore.getConfig('points_per_complete')||{base:10,bonus_urgent:5,bonus_sos:20};
+    let pts=ptsConfig.base||10;if(need.urgent_level>=2)pts+=ptsConfig.bonus_urgent||5;
+    const helper=DataStore.getUser(need.claimed_by);if(helper){helper.points=(helper.points||0)+pts;DataStore.saveUser(helper);if(AppState.currentUser&&AppState.currentUser.id===helper.id)AppState.setCurrentUser(helper);}
+    if(need.reward_points>0){const pub=DataStore.getUser(need.publisher_id);if(pub){pub.points=(pub.points||0)-need.reward_points;if(pub.points<0)pub.points=0;DataStore.saveUser(pub);}}
+  }
+  NotificationSystem.notify(need.claimed_by,'need_completed','需求已确认',`居民已确认完成「${need.title}」`,'need',needId,false);
+  showToast(isAuto?'已自动确认完成':'确认完成','success');Router.refresh();
+}
+
+function doRate(needId){
+  const need=DataStore.getNeed(needId);if(!need||need.status!=='COMPLETED')return;
+  let selectedRating=5;
+  showModal({title:'评价服务',custom:(panel)=>{
+    panel.innerHTML+='<div style="text-align:center;margin-bottom:16px;"><div id="starRating" style="font-size:36px;cursor:pointer;">★★★★★</div></div><textarea class="input-field" id="rateComment" placeholder="写几句评价吧（可选）" maxlength="200" style="margin-bottom:12px;"></textarea>';
+    const stars=panel.querySelector('#starRating');
+    function updateStars(r){selectedRating=r;stars.textContent='★'.repeat(r)+'☆'.repeat(5-r);}
+    for(let i=1;i<=5;i++){const s=document.createElement('span');s.textContent='★';s.style.cursor='pointer';s.style.color=i<=5?'#FF9500':'#ccc';s.addEventListener('click',()=>updateStars(i));s.addEventListener('mouseenter',()=>{for(let j=1;j<=i;j++){if(s.parentNode.children[j-1])s.parentNode.children[j-1].style.color='#FF9500';}});s.addEventListener('mouseleave',()=>{for(let j=1;j<=5;j++){if(s.parentNode.children[j-1])s.parentNode.children[j-1].style.color=j<=selectedRating?'#FF9500':'#ccc';}});stars.innerHTML='';stars.appendChild(s);}
+  },center:true,buttons:[{label:'提交评价',type:'btn-primary',onClick:()=>{
+    const comment=(document.getElementById('rateComment').value||'').trim();
+    const oldStatus=need.status;
+    need.status='RATED';need.rating=selectedRating;need.rating_comment=comment;need.updated_at=ts();DataStore.saveNeed(need);
+    LogSystem.record('rate_need','need',needId,{rating:selectedRating,comment},oldStatus,need.status);
+    if(need.claimed_by){NotificationSystem.notify(need.claimed_by,'need_rated','收到评价',`获得${selectedRating}星评价`,'need',needId,false);}
+    if(selectedRating<=2){
+      need.is_anomaly=true;need.anomaly_reason=`低评分:${selectedRating}星`;DataStore.saveNeed(need);
+      NotificationSystem.notifyRole('S','anomaly','低评分异常',`需求「${need.title}」获得${selectedRating}星低评分`,'need',needId,true);
+    }
+    showToast('评价成功','success');Router.refresh();
+  }},{label:'取消',type:'btn-ghost'}]});
+}
+
+function doCancelNeed(needId){
+  const need=DataStore.getNeed(needId);if(!need)return;
+  showModal({title:'取消需求',content:'确定要取消这个需求吗？',center:true,buttons:[{label:'确认取消',type:'btn-danger',onClick:()=>{
+    const oldStatus=need.status;need.status='CANCELLED';need.cancel_reason='发布者取消';need.updated_at=ts();DataStore.saveNeed(need);
+    if(need.claimed_by){NotificationSystem.notify(need.claimed_by,'need_cancelled','需求已取消',`「${need.title}」已被发布者取消`,'need',needId,false);}
+    LogSystem.record('cancel_need','need',needId,{},oldStatus,need.status);showToast('需求已取消');Router.refresh();
+  }},{label:'取消',type:'btn-ghost'}]});
+}
+
+function doTransfer(needId){
+  const need=DataStore.getNeed(needId);if(!need||need.status!=='CLAIMED'){showToast('状态异常','error');return;}
+  showModal({title:'转单',custom:(panel)=>{
+    panel.innerHTML+='<div style="margin-bottom:12px;"><label class="input-label">转单原因</label><textarea class="input-field" id="transferReason" placeholder="请说明转单原因" maxlength="200"></textarea></div>';
+  },center:true,buttons:[{label:'确认转单',type:'btn-primary',onClick:()=>{
+    const reason=(document.getElementById('transferReason').value||'').trim();
+    const oldStatus=need.status;need.status='PUBLISHED';need.claimed_by=null;need.updated_at=ts();DataStore.saveNeed(need);
+    const offers=DataStore.getOffers({need_id:needId});if(offers.length>0){const o=offers[0];o.status='TRANSFERRED';o.transfer_reason=reason;DataStore.saveOffer(o);}
+    LogSystem.record('transfer_need','need',needId,{reason},oldStatus,need.status);
+    NotificationSystem.notifyRole('H','need_new','有新需求可接单',`「${need.title}」已被转单，重新开放接单`,'need',needId,false);
+    NotificationSystem.notifyRole('W','need_new','有新需求可接单',`「${need.title}」已被转单，重新开放接单`,'need',needId,false);
+    showToast('转单成功');Router.refresh();
+  }},{label:'取消',type:'btn-ghost'}]});
+}
+
+function doRepublish(needId){
+  showModal({title:'重新发布',content:'确认重新发布此需求吗？',center:true,buttons:[{label:'确认',type:'btn-primary',onClick:()=>{
+    const need=DataStore.getNeed(needId);const old=need.status;need.status='PUBLISHED';need.claimed_by=null;need.cancel_reason='';need.updated_at=ts();DataStore.saveNeed(need);
+    LogSystem.record('republish_need','need',needId,{},old,need.status);showToast('已重新发布');Router.refresh();
+  }},{label:'取消',type:'btn-ghost'}]});
+}
+
+function doForceClose(needId){
+  showModal({title:'强制关闭',content:'确认强制关闭该需求？此操作不可逆。',center:true,buttons:[{label:'确认关闭',type:'btn-danger',onClick:()=>{
+    const need=DataStore.getNeed(needId);const old=need.status;need.status='CLOSED';need.updated_at=ts();DataStore.saveNeed(need);
+    LogSystem.record('force_close','need',needId,{},old,need.status);showToast('已强制关闭');Router.refresh();
+  }},{label:'取消',type:'btn-ghost'}]});
+}
+
+function doUpgradeSOS(needId){
+  const need=DataStore.getNeed(needId);if(!need)return;
+  showModal({title:'升级为个案',content:'确认将此SOS升级为个案吗？',center:true,buttons:[{label:'确认升级',type:'btn-danger',onClick:()=>{
+    const oldStatus=need.status;need.status='UPGRADED';need.updated_at=ts();DataStore.saveNeed(need);
+    const cs={id:uuid(),need_id:needId,title:need.title,description:need.description,status:'CREATED',priority:3,created_by:AppState.currentUser.id,dispatched_by:null,stage:'评估',started_at:null,estimated_end_at:null,closed_at:null,close_summary:'',created_at:ts(),updated_at:ts()};
+    DataStore.saveCase(cs);need.case_id=cs.id;need.updated_at=ts();DataStore.saveNeed(need);
+    LogSystem.record('upgrade_sos','case',cs.id,{needId},oldStatus,'CREATED');
+    showToast('已升级为个案');Router.refresh();
+  }},{label:'取消',type:'btn-ghost'}]});
+}
+
+function doApplyHelper(){
+  const u=AppState.currentUser;u.helper_status='pending';DataStore.saveUser(u);AppState.setCurrentUser(u);
+  LogSystem.record('apply_helper','user',u.id,{},null,'pending');
+  NotificationSystem.notifyRole('S','audit','新的达人申请',`${u.nickname||u.name}申请成为互助达人`,'user',u.id,false);
+  showToast('申请已提交，等待审核','success');Router.refresh();
+}
+
+function doApplyVolunteer(){
+  const u=AppState.currentUser;u.volunteer_status='pending';DataStore.saveUser(u);AppState.setCurrentUser(u);
+  LogSystem.record('apply_volunteer','user',u.id,{},null,'pending');
+  NotificationSystem.notifyRole('S','audit','新的志愿者申请',`${u.nickname||u.name}申请成为志愿者`,'user',u.id,false);
+  showToast('申请已提交，等待审核','success');Router.refresh();
+}
+
+function saveProfile(){
+  const u=AppState.currentUser;const nick=(document.getElementById('profNick').value||'').trim();
+  const contact=(document.getElementById('profContact').value||'').trim();
+  const medical=(document.getElementById('profMedical').value||'').trim();
+  u.nickname=nick||u.nickname;u.emergency_contact=contact;u.medical_notes=medical;
+  DataStore.saveUser(u);AppState.setCurrentUser(u);
+  LogSystem.record('edit_profile','user',u.id,{},null,null);showToast('保存成功','success');Router.back();
+}
+
+function toggleElderly(){
+  const u=AppState.currentUser;if(!u)return;
+  u.accessibility_mode=!u.accessibility_mode;DataStore.saveUser(u);AppState.setCurrentUser(u);
+  LogSystem.record('toggle_elderly','user',u.id,{mode:u.accessibility_mode},null,null);
+  showToast(u.accessibility_mode?'已开启老年模式':'已关闭老年模式');
+  Router._currentPage=null;Router.switchTab('home');
+}
+
+function onNotifClick(notifId){
+  DataStore.markNotificationRead(notifId);
+  const notifs=DataStore.getNotifications({user_id:AppState.currentUser.id});
+  const n=notifs.find(x=>x.id===notifId);if(!n)return;
+  if(n.target_type==='need'&&n.target_id)Router.navigate('need_detail',{needId:n.target_id});
+  else if(n.target_type==='case'&&n.target_id)Router.navigate('case_detail',{caseId:n.target_id});
+  else Router.navigate('notifications');
+}
+
+function doRespondSOS(needId){
+  if(!AppState.isLoggedIn||(AppState.userRole!=='V'&&AppState.userRole!=='W')){showToast('仅志愿者/社工可响应SOS','error');return;}
+  const need=DataStore.getNeed(needId);if(!need||need.claimed_by){showToast('SOS已被响应','warning');return;}
+  need.status='RESPONDED';need.claimed_by=AppState.currentUser.id;need.updated_at=ts();DataStore.saveNeed(need);
+  const offer={id:uuid(),need_id:needId,helper_id:AppState.currentUser.id,status:'ACCEPTED',claim_reason:'SOS响应',completion_note:'',completion_images:[],started_at:ts(),completed_at:null,transfer_reason:'',transfer_to:null,created_at:ts(),updated_at:ts()};
+  DataStore.saveOffer(offer);
+  LogSystem.record('respond_sos','need',needId,{},'WAITING','RESPONDED');
+  NotificationSystem.notify(need.publisher_id,'sos_responded','志愿者已响应','有志愿者正在赶来帮您','need',needId,true);
+  showToast('您已响应SOS，请尽快联系求助人','success');Router.refresh();
+}
+
+function doAdvanceCase(caseId){
+  const cs=DataStore.getCase(caseId);if(!cs)return;
+  const stageMap={CREATED:'ASSESSING',ASSESSING:'PLANNING',PLANNING:'EXECUTING',EXECUTING:'WRAPPING',WRAPPING:'CLOSING',CLOSING:'CLOSED'};
+  const nextStatus=stageMap[cs.status];if(!nextStatus||nextStatus===cs.status){showToast('无法推进','error');return;}
+  const stageMap2={ASSESSING:'评估',PLANNING:'计划',EXECUTING:'执行',WRAPPING:'收尾',CLOSING:'结案',CLOSED:'结案'};
+  if(nextStatus==='CLOSED'){cs.closed_at=ts();}
+  const old=cs.status;cs.status=nextStatus;cs.stage=stageMap2[nextStatus]||cs.stage;cs.updated_at=ts();DataStore.saveCase(cs);
+  LogSystem.record('advance_case','case',caseId,{},old,cs.status);
+  showToast('个案已推进到：'+CASE_STATUS_MAP[cs.status]);Router.refresh();
+}
+function doAdvanceCaseFront(id){doAdvanceCase(id);}
+function doPauseCaseFront(id){doPauseCase(id);}
+function doResumeCaseFront(id){doResumeCase(id);}
+function doSWAddVolunteer(caseId){
+  const vols=DataStore.getUsers({status:'active'}).filter(u=>u.role==='V'||u.role==='W');
+  const existing=DataStore.getCaseVolunteers({case_id:caseId}).map(cv=>cv.volunteer_id);
+  const available=vols.filter(v=>!existing.includes(v.id));
+  showModal({title:'添加志愿者到个案',custom:(panel)=>{
+    panel.innerHTML+=`<div style="max-height:200px;overflow-y:auto;margin:12px 0;">${available.length===0?'<div style="text-align:center;padding:20px;color:var(--color-text-secondary);">没有可添加的志愿者</div>':available.map(v=>`<div style="padding:10px 12px;border:1px solid var(--color-separator);border-radius:var(--radius-sm);margin-bottom:6px;cursor:pointer;text-align:left;" onclick='document.querySelectorAll(".modal-overlay").forEach(el=>el.remove());doConfirmAddVolSW("${caseId}","${v.id}","${v.nickname||v.name}")'>${v.role==='W'?'🏛️':'💪'} ${v.nickname||v.name} <span style="color:var(--color-text-secondary);font-size:var(--font-xs);">${v.phone}</span></div>`).join('')}</div>`;
+  },center:true,buttons:[{label:'关闭',type:'btn-ghost'}]});
+}
+function doConfirmAddVolSW(caseId,volId,name){
+  const cv={id:uuid(),case_id:caseId,volunteer_id:volId,role_in_case:'协助者',status:'active',joined_at:ts(),quit_at:null,notes:[]};
+  DataStore.saveCaseVolunteer(cv);
+  LogSystem.record('add_case_volunteer','caseVolunteer',cv.id,{name},null,'active');
+  const n={id:uuid(),user_id:volId,type:'case_dispatch',title:'您被添加到个案',content:`您已被添加为个案参与者`,'target_type':'case','target_id':caseId,is_read:false,is_important:true,created_at:ts()};
+  DataStore.saveNotification(n);
+  showToast('已添加志愿者：'+name,'success');Router.refresh();
+}
+
+function doPauseCase(caseId){
+  const cs=DataStore.getCase(caseId);if(!cs||cs.status!=='EXECUTING')return;
+  const old=cs.status;cs.status='PAUSED';cs.updated_at=ts();DataStore.saveCase(cs);
+  LogSystem.record('pause_case','case',caseId,{},old,cs.status);showToast('个案已暂停');Router.refresh();
+}
+
+function doResumeCase(caseId){
+  const cs=DataStore.getCase(caseId);if(!cs||cs.status!=='PAUSED')return;
+  const old=cs.status;cs.status='EXECUTING';cs.updated_at=ts();DataStore.saveCase(cs);
+  LogSystem.record('resume_case','case',caseId,{},old,cs.status);showToast('个案已恢复执行');Router.refresh();
+}
+
+function doToggleFreeze(userId){
+  const u=DataStore.getUser(userId);if(!u||u.role==='S'){showToast('无法操作工作人员','error');return;}
+  const newStatus=u.status==='frozen'?'active':'frozen';
+  showModal({title:newStatus==='frozen'?'冻结用户':'解冻用户',content:`确认${newStatus==='frozen'?'冻结':'解冻'}用户「${u.nickname||u.name}」？`,center:true,buttons:[{label:'确认',type:newStatus==='frozen'?'btn-danger':'btn-primary',onClick:()=>{
+    const old=u.status;u.status=newStatus;DataStore.saveUser(u);
+    LogSystem.record(newStatus==='frozen'?'freeze_user':'unfreeze_user','user',userId,{},old,newStatus);
+    showToast(newStatus==='frozen'?'已冻结':'已解冻');Router.refresh();
+  }},{label:'取消',type:'btn-ghost'}]});
+}
+
+function doAudit(userId,targetType,action){
+  const u=DataStore.getUser(userId);if(!u)return;
+  const label=targetType==='helper'?'helper_status':'volunteer_status';
+  const applyLabel=targetType==='helper'?'达人':'志愿者';
+  showModal({title:action==='approve'?'通过申请':'驳回申请',content:`确认${action==='approve'?'通过':'驳回'}「${u.nickname||u.name}」的${applyLabel}申请？`,center:true,buttons:[{label:'确认',type:action==='approve'?'btn-primary':'btn-danger',onClick:()=>{
+    if(action==='approve'){
+      u[label]='approved';
+      if(targetType==='helper'){u.role='H';u.helper_level=1;}else{u.role='V';u.volunteer_status='approved';const v={id:uuid(),user_id:u.id,skills:[],certifications:[],service_hours:0,available_time:[],max_radius_km:3,is_on_duty:false,status:'active',audit_status:'approved',audit_by:AppState.currentUser.id,audit_at:ts(),audit_comment:'审核通过',created_at:ts(),updated_at:ts()};DataStore.saveVolunteer(v);}
+    }else{u[label]='rejected';}
+    DataStore.saveUser(u);
+    DataStore.saveAuditLog({id:uuid(),staff_id:AppState.currentUser.id,target_type:targetType+'_apply',target_id:userId,action,reason:'',created_at:ts()});
+    LogSystem.record('audit_'+targetType,'user',userId,{},'pending',action);
+    NotificationSystem.notify(userId,'audit_result',applyLabel+'申请'+(action==='approve'?'已通过':'已驳回'),'您的'+applyLabel+'申请已'+(action==='approve'?'通过':'驳回'),'user',userId,false);
+    showToast(action==='approve'?'已通过':'已驳回');Router.refresh();
+  }},{label:'取消',type:'btn-ghost'}]});
+}
+
+function saveAdminConfig(){
+  const val=parseInt(document.getElementById('cfgAuto').value)||30;
+  DataStore.saveConfig('auto_confirm_seconds',val,'自动确认超时秒数(MVP演示用)',AppState.currentUser.id);
+  LogSystem.record('update_config','config','auto_confirm_seconds',{value:val},null,null);
+  showToast('配置已保存','success');
+}
+
+function doAdminNotify(){
+  const title=(document.getElementById('adminNotifTitle').value||'').trim();
+  const content=(document.getElementById('adminNotifContent').value||'').trim();
+  if(!title||!content){showToast('请填写标题和内容','error');return;}
+  NotificationSystem.notifyAll('system',title,content,null,null,false);
+  LogSystem.record('send_notification','notification','all',{title,content},null,null);
+  showToast('通知已发送','success');
+}
+
+UI._renderTabBarHTML=function(){
+  const isSW=AppState.userRole==='W';
+  return `<div class="tab-item active" data-tab="home" onclick="Router.switchTab('home')"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>首页</span></div>
+    <div class="tab-item" data-tab="hall" onclick="Router.switchTab('hall')"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg><span>需求大厅</span></div>
+    ${isSW?`<div class="tab-item" data-tab="cases" onclick="Router.switchTab('cases')"><svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/></svg><span>个案</span></div>`:''}
+    <div class="tab-item" data-tab="notify" onclick="Router.switchTab('notify')"><svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span>通知</span></div>
+    <div class="tab-item" data-tab="mine" onclick="Router.switchTab('mine')"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>我的</span></div>`;
+};
+
+EventBus.on('notification:new',(n)=>{if(AppState.isLoggedIn&&n.user_id===AppState.currentUser.id){showToast(n.title);}});
+EventBus.on('error',(type)=>{if(type==='storage_full')showToast('存储空间不足，请清理数据','error');});
+
+let _sosTimer=null,_sosStartTime=0,_sosEl=null;
+
+let _voiceRecognition=null;
+function startVoice(fieldId,label){
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRecognition){showToast('当前浏览器不支持语音输入','error');return;}
+  if(_voiceRecognition){_voiceRecognition.stop();return;}
+  _voiceRecognition=new SpeechRecognition();
+  _voiceRecognition.lang='zh-CN';_voiceRecognition.interimResults=false;_voiceRecognition.maxAlternatives=1;
+  _voiceRecognition.onstart=()=>{
+    const btn=document.querySelector(`.voice-btn[onclick*="${fieldId}"]`);
+    if(btn){btn.classList.add('recording');btn.textContent='🔴';}
+    showToast('正在聆听...请说'+label);
+  };
+  _voiceRecognition.onresult=(e)=>{
+    const text=e.results[0][0].transcript;
+    const el=document.getElementById(fieldId);
+    if(el){el.value=(el.value+' '+text).trim();el.focus();}
+  };
+  _voiceRecognition.onerror=(e)=>{
+    showToast('语音识别失败，请手动输入','error');
+    stopVoiceBtn(fieldId);
+  };
+  _voiceRecognition.onend=()=>{stopVoiceBtn(fieldId);_voiceRecognition=null;};
+  _voiceRecognition.start();
+}
+function stopVoiceBtn(fieldId){
+  const btn=document.querySelector(`.voice-btn[onclick*="${fieldId}"]`);
+  if(btn){btn.classList.remove('recording');btn.textContent='🎤';}
+}
+
+function initSOSButton(){
+  _sosEl=$('#fabSos');if(!_sosEl)return;
+  function startSOS(e){e.preventDefault();_sosStartTime=now();_sosEl.style.transform='scale(1.12)';_sosEl.style.boxShadow='0 0 30px rgba(255,59,48,0.8)';
+    try{navigator.vibrate&&navigator.vibrate(20);}catch(e){}
+    _sosTimer=setInterval(()=>{
+      const elapsed=now()-_sosStartTime;const pct=Math.min(elapsed/3000,1);
+      _sosEl.style.background=`conic-gradient(#ff3b30 ${pct*360}deg, #d63031 ${pct*360}deg)`;
+      _sosEl.style.color='#fff';_sosEl.textContent=Math.ceil((3000-elapsed)/1000);
+      if(elapsed>=3000){cancelSOS(true);triggerSOS();}
+    },50);
+  }
+  function cancelSOS(triggered){
+    clearInterval(_sosTimer);_sosTimer=null;
+    _sosEl.style.transform='';_sosEl.style.boxShadow='';_sosEl.style.background='';_sosEl.style.color='';_sosEl.textContent='SOS';
+    if(!triggered){try{navigator.vibrate&&navigator.vibrate(50);}catch(e){}}
+  }
+  _sosEl.addEventListener('mousedown',startSOS);_sosEl.addEventListener('touchstart',startSOS,{passive:false});
+  _sosEl.addEventListener('mouseup',()=>{if(_sosTimer)cancelSOS(false);});
+  _sosEl.addEventListener('touchend',()=>{if(_sosTimer)cancelSOS(false);});
+  _sosEl.addEventListener('mouseleave',()=>{if(_sosTimer)cancelSOS(false);});
+  _sosEl.addEventListener('touchcancel',()=>{if(_sosTimer)cancelSOS(false);});
+}
+function triggerSOS(){
+  const u=AppState.currentUser;if(!u){showToast('请先登录','error');return;}
+  const addr=(u.community_name||'')+(u.building?' '+u.building+'栋':'')+(u.unit?u.unit+'单元':'')+(u.room||'');
+  const title='🚨 SOS紧急求助';
+  const desc=(u.nickname||u.name)+'发出SOS紧急求助'+addr;
+  const need={id:uuid(),publisher_id:u.id,type:'sos',category:'医疗',title,description:desc,address:addr||u.community_name||'',urgent_level:3,reward_points:0,images:[],preferred_time:'立刻',status:'WAITING',claimed_by:null,case_id:null,completed_at:null,cancel_reason:'',rating:null,rating_comment:'',is_anomaly:false,anomaly_reason:'',created_at:ts(),updated_at:ts()};
+  DataStore.saveNeed(need);
+  LogSystem.record('create_sos','need',need.id,{title},null,'WAITING');
+  EventBus.emit('sos:triggered',need);
+  NotificationSystem.notifyRole('V','sos_alert','SOS紧急求助',desc,'need',need.id,true);
+  NotificationSystem.notifyRole('W','sos_alert','SOS紧急求助',desc,'need',need.id,true);
+  NotificationSystem.notifyRole('S','sos_alert','SOS紧急求助',desc,'need',need.id,true);
+  const sosRipple=$('#sosRipple');if(sosRipple){sosRipple.classList.add('show');setTimeout(()=>sosRipple.classList.remove('show'),400);}
+  try{navigator.vibrate&&navigator.vibrate([100,50,100,50,100]);}catch(e){}
+  showToast('SOS已发送！已通知附近志愿者','warning');
+}
+function initPublishButton(){
+  const el=$('#fabPublish');if(!el)return;
+  el.addEventListener('click',()=>{Router.navigate('publish');});
+}
+
+(async function init(){
+  await DataStore.init();AppState.init();Router.init();SeedData.create();
+  if(AppState.isLoggedIn){
+    if(AppState.userRole==='S'){AppState.logout();Router.navigate('login');showToast('工作人员请使用后台系统登录','warning');}
+    else{$('#tabbar').innerHTML=UI._renderTabBarHTML();Router.switchTab('home');}
+  }else{Router.navigate('login');}
+  initSOSButton();initPublishButton();
+  window.addEventListener('storage',(e)=>{
+    const keyMap={};Object.keys(STORE_KEYS).forEach(k=>{keyMap[STORE_KEYS[k]]=k;});
+    const dk=keyMap[e.key];
+    if(dk&&DataStore._cache.hasOwnProperty(dk)){
+      try{DataStore._cache[dk]=e.newValue?JSON.parse(e.newValue):[];}catch(er){DataStore._cache[dk]=[];}
+      DataStore._indexes.users={};DataStore._indexes.needs={};DataStore._indexes.offers={};DataStore._indexes.cases={};DataStore._indexes.notifications={};
+      (DataStore._cache.users||[]).forEach(u=>DataStore._indexes.users[u.id]=u);
+      (DataStore._cache.needs||[]).forEach(n=>DataStore._indexes.needs[n.id]=n);
+      (DataStore._cache.offers||[]).forEach(o=>DataStore._indexes.offers[o.id]=o);
+      (DataStore._cache.cases||[]).forEach(c=>DataStore._indexes.cases[c.id]=c);
+      (DataStore._cache.notifications||[]).forEach(n=>DataStore._indexes.notifications[n.id]=n);
+      Router.refresh();
+    }
+  });
+})();
+</script>
+</body>
+</html>
